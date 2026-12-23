@@ -40,6 +40,7 @@ export function startDeepSeek() {
     verdict = '',
     timer = 0
   host.innerHTML = `<section class="landscape"><canvas id="dsSky" aria-hidden="true"></canvas><div class="brief"><div class="row"><span class="qTag">MoE · 专家并行</span><button id="dsHelp">实验指南 ↗</button></div><h1>DeepSeek-V3</h1><p>256 个路由专家　·　每个 token 选 8 个　·　1 个共享专家</p></div></section>
+ <button class="vEntry" id="deepV3">进入训练基地　·　从集群搭建到 14.8T token 预训练 →</button>
  <div id="dsTabs"></div><section id="dsMission" class="dsPanel"></section><div id="dsContent"></div>
  <details class="dsPanel"><summary>公开配置、模拟假设与资料</summary><p>V3 主干 61 层，L00–02 为稠密前馈，L03–60 使用 MoE。论文训练使用 2,048 张 H800，PP16 与跨 8 节点的 EP64。本实验取其中一个 EP 组，不表示整个集群。每节点一组 32 个专家，机内映射可以改变。共享分支在源端处理，不占 Top-8 名额。</p>
  <p>门控 logit 与专家输出的一个分量来自确定性合成数据。每批 128 个 token，每卡发起两个，汉字只是标签。没有加载模型权重。偏置更新在同批上重复以便对照，未加入序列辅助损失。通信字节只算向量载荷，忽略缩放因子、元数据、对齐与拥塞。DualPipe 展示独立的 PP 排程，图中时间不由当前小批量的网络字节数推算。</p>
@@ -367,5 +368,5 @@ export function startDeepSeek() {
     el(target.id)?.focus({ preventScroll: true })
   })
   render()
-  return { guide, pause }
+  return { guide, pause, placement: () => ({ layer, layout, map: place(b, layout, manual).gpu }) }
 }

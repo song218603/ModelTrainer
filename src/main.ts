@@ -3,6 +3,8 @@ import './campaign/style.css'
 import './builder/style.css'
 import './qwen/style.css'
 import './deepseek/style.css'
+import './v3/style.css'
+import { startV3 } from './v3/controller.ts'
 import { startDeepSeek } from './deepseek/controller.ts'
 import { startQwen } from './qwen/controller.ts'
 import { startBuilder } from './builder/controller.ts'
@@ -23,6 +25,8 @@ const lab = startCampaign({
   openBook,
   openBuilder: () => mode('buildTab'),
   builderDone: () => builder.finished(),
+  trainingRuns: () => v3.records(),
+  openTraining: () => mode('labV3'),
 })
 const builder = startBuilder((strategy) => {
   if (strategy) lab.load(strategy)
@@ -30,7 +34,14 @@ const builder = startBuilder((strategy) => {
   mode('labTab')
   window.scrollTo(0, 0)
 }, showRoute)
+const v3 = startV3({
+  strategy: lab.strategy,
+  connected: builder.connected,
+  placement: deep.placement,
+  exit: () => mode('labTab'),
+})
 const pages = {
+  labV3: { root: 'v3', hash: '#v3', guide: v3.guide },
   buildTab: { root: 'builder', hash: '#start', guide: openBook },
   labTab: { root: 'lab', hash: '#lab', guide: lab.guide },
   deepTab: { root: 'deep', hash: '#deepseek', guide: deep.guide },
@@ -44,6 +55,7 @@ const isPage = (id: Tab): id is Page => id in pages
 let view: Tab = pageIds.find((id) => pages[id].hash === location.hash) ?? 'buildTab'
 
 function mode(next: Tab) {
+  if (view === 'labV3') v3.pause()
   if (view === 'deepTab') deep.pause()
   if (view === 'studioTab') studio.pause()
   view = next
@@ -54,6 +66,10 @@ function mode(next: Tab) {
     cluster.show()
     history.replaceState(null, '', pages[view].hash)
     if (view === 'buildTab') showRoute()
+    if (view === 'labV3') {
+      $('labTab').setAttribute('aria-pressed', 'true')
+      v3.open()
+    }
   } else cluster.show(view)
 }
 function showRoute() {
@@ -75,6 +91,7 @@ function showRoute() {
 }
 
 for (const tab of tabs) $(tab).onclick = () => mode(tab)
+$('deepV3').onclick = $('buildV3').onclick = () => mode('labV3')
 $('help').onclick = () => (isPage(view) ? pages[view].guide() : cluster.guide())
 renderIcons()
 mode(view)

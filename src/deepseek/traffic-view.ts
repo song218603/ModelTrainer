@@ -12,7 +12,7 @@ const flowStages = [
   '⑥ 跨机回传',
   '⑦ 合并',
 ]
-function flowSVG(b: Batch, net: Traffic, t: number, stage: number, merge: boolean) {
+export function flowSVG(b: Batch, net: Traffic, t: number, stage: number, merge: boolean) {
   const r = b.routes[t],
     legs = net.legs[t]
   const order = nodes.slice().sort((a, z) => legs[a].dest - legs[z].dest)

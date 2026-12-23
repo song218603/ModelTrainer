@@ -16,8 +16,17 @@ type Navigation = {
   openBuilder: () => void
   openBook: () => void
   builderDone: () => boolean
+  trainingRuns: () => string[]
+  openTraining: () => void
 }
-export function startCampaign({ openRing, openBuilder, openBook, builderDone }: Navigation) {
+export function startCampaign({
+  openRing,
+  openBuilder,
+  openBook,
+  builderDone,
+  trainingRuns,
+  openTraining,
+}: Navigation) {
   drawBase($('campus') as HTMLCanvasElement)
   const dialog = $('manual') as HTMLDialogElement
   const draw = createTrace($('timeline') as HTMLCanvasElement, $('readout'))
@@ -290,11 +299,27 @@ export function startCampaign({ openRing, openBuilder, openBook, builderDone }: 
     runJob(dialog, c, result)
   }
   $('history').onclick = () => {
+    const runs = trainingRuns()
     panel(
       '实验记录',
-      '<p>最近 25 次成功执行的试跑保存在此浏览器。点击一条记录，恢复当时的方案。</p>' +
-        (records.length ? '' : '<h3>还没有记录。先试跑一次。</h3>'),
+      '<p>保留最近 25 次稠密模型试跑和 6 次 V3 预训练结算。点击试跑记录可恢复当时的方案。</p>' +
+        (records.length || runs.length ? '' : '<h3>还没有记录。先试跑一次。</h3>'),
     )
+    if (runs.length) {
+      const open = document.createElement('button')
+      open.className = 'manualLink'
+      open.textContent = '查看 DeepSeek-V3 当前作业 →'
+      open.onclick = () => {
+        dialog.close()
+        openTraining()
+      }
+      $('manualBody').append(open)
+      for (const run of runs) {
+        const line = document.createElement('p')
+        line.textContent = run
+        $('manualBody').append(line)
+      }
+    }
     records.forEach((rec, i) => {
       const v = simulate(rec.c)
       if (v.error !== null) return
@@ -322,6 +347,7 @@ export function startCampaign({ openRing, openBuilder, openBook, builderDone }: 
   go(0)
   return {
     guide,
+    strategy: () => ({ ...c }),
     finished: (i: number) => awards.includes(i),
     next: (i = 0) => go(i),
     load: (strategy: Strategy) => go(sandbox, strategy, false),

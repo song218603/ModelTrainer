@@ -1,0 +1,386 @@
+.vEntry {
+  color: #76f2d0;
+  background: linear-gradient(100deg, #123c40, #172842);
+  border: 1px solid #29655f;
+  padding: 12px 18px;
+  width: 100%;
+  margin: 13px 0;
+  font-weight: 600;
+}
+#v3 {
+  padding: 16px 0 60px;
+  --sea: #5ae5bc;
+  --light: #c0d2e8;
+}
+#v3 .landscape {
+  min-height: 142px;
+}
+#vSky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  image-rendering: pixelated;
+  filter: hue-rotate(24deg);
+}
+#v3 .brief {
+  width: min(680px, 70%);
+  padding: 14px 26px;
+}
+#v3 h1 {
+  font-size: 31px;
+  letter-spacing: -0.5px;
+  margin: 3px 0;
+}
+#v3 h1 span {
+  font-weight: 500;
+  color: #bdeee5;
+  font-size: 23px;
+}
+#v3 h2 {
+  font-size: 18px;
+  letter-spacing: 0.1px;
+}
+#v3 h3 {
+  margin: 14px 0 7px;
+  font-size: 15px;
+}
+#v3 p {
+  line-height: 1.75;
+  color: #c2d3e8;
+  margin: 11px 0;
+}
+#v3 small,
+#v3 label {
+  color: #a4bad4;
+  font-size: 13px;
+  line-height: 1.6;
+  font-weight: 400;
+}
+#v3 button {
+  border: 1px solid #364b67;
+  background: #1b2b41;
+  color: #d1e0f4;
+  padding: 7px 12px;
+  min-height: 34px;
+  font-size: 13px;
+  border-radius: 6px;
+}
+#v3 button:hover:enabled {
+  background: #26445b;
+  border-color: #68cab9;
+  color: white;
+}
+#v3 button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+#v3 .vOn {
+  background: #123b3c;
+  border-color: #38c7a4;
+  color: #69f3cf;
+}
+#v3 #vSteps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 14px 0;
+}
+#v3 #vSteps button {
+  font-weight: 600;
+  min-height: 42px;
+  font-size: 14px;
+}
+#vNotice,
+.vLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#vNotice {
+  border: 1px solid #274760;
+  border-radius: 10px;
+  background: #10263a;
+  padding: 11px 17px;
+  color: #bce3ed;
+}
+#vNotice span {
+  flex: 1;
+  min-width: 185px;
+}
+#v3 #vNotice .vOn,
+#v3 button[data-v='play'] {
+  background: #58e4bc;
+  color: #091d28;
+  font-weight: 700;
+}
+#v3 .vWarn,
+#v3 .worst b {
+  color: #ffca83;
+}
+#vBody,
+.vSplit,
+.vFields {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+#vBody {
+  margin-top: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.vSplit {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+}
+.vEqual,
+.vFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#v3 .dsRow {
+  margin: 10px 0;
+  gap: 9px;
+  align-items: flex-end;
+}
+#vNotice .dsRow,
+#v3 .brief .dsRow,
+#v3 .vLine .dsRow {
+  margin: 0;
+}
+#v3 label {
+  display: grid;
+  gap: 4px;
+}
+#v3 select,
+#v3 input {
+  display: block;
+  min-width: 68px;
+  height: 36px;
+  font: 600 14px var(--mono);
+  color: #f0f7ff;
+}
+#v3 input {
+  background: #1a283b;
+  border: 1px solid #344863;
+  width: 112px;
+  border-radius: 6px;
+  padding: 8px;
+}
+#v3 .dsStats > div {
+  background: #0b1828;
+  border: 1px solid #20344c;
+}
+#v3 .dsStats b {
+  font-size: clamp(16px, 1.4vw, 20px);
+}
+.vRacks,
+.vRanks,
+.vChunks {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 4px;
+}
+.vRacks {
+  grid-template-columns: repeat(32, 1fr);
+  background: #0b1524;
+  border: 1px solid #2c415c;
+  border-radius: 8px;
+  padding: 14px;
+}
+.vRacks i {
+  height: 19px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(#233249 0 3px, #19263a 3px 5px);
+  border: 1px solid #34455d;
+}
+.vRacks .built {
+  background: repeating-linear-gradient(#e8ae62 0 3px, #7b5333 3px 5px);
+}
+.vRacks.wired .built {
+  background: repeating-linear-gradient(#4edcba 0 3px, #226561 3px 5px);
+}
+.vRacks i:nth-child(8n) {
+  margin-right: 3px;
+}
+.vWire {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a4c9ee;
+  margin-top: 10px;
+  font: 13px var(--mono);
+}
+.vWire i {
+  flex: 1;
+  border-top: 1px dashed #668fb5;
+}
+.vRanks,
+.vChunks {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.vChunks span {
+  display: grid;
+  text-align: center;
+  padding: 7px 0;
+  border: 1px solid #2d455f;
+  border-radius: 5px;
+  color: #a5bcdb;
+  font: 12px/1.7 var(--mono);
+}
+.vChunks b {
+  color: #62ebc7;
+}
+#v3 .vRanks button {
+  display: grid;
+  position: relative;
+  padding: 3px 1px 6px;
+  gap: 1px;
+  font: 11px/1.35 var(--mono);
+  overflow: hidden;
+}
+#v3 .vRanks .vHit {
+  color: #76ffce;
+  border-color: #4ad1b6;
+}
+#v3 .vRanks .vOn {
+  background: #326463;
+  outline: 1px solid #ecffff;
+}
+.vRanks button:after {
+  content: '';
+  height: 3px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--load);
+  background: #efb662;
+}
+.vRanks b {
+  font-size: 13px;
+}
+.vBar {
+  height: 7px;
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 14px 0 8px;
+  background: #283e56;
+}
+.vBar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #349edd, #56dfb3);
+}
+.vCurve {
+  margin: 14px 0;
+}
+.vCurve svg {
+  width: 100%;
+  fill: #93adc9;
+  font: 13px var(--mono);
+}
+.vTimeline {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.vTimeline > div {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 3px;
+  min-width: 960px;
+}
+.vTimeline b {
+  width: 35px;
+  font: 12px/22px var(--mono);
+  position: sticky;
+  left: 0;
+  background: #111e30;
+  z-index: 2;
+}
+.vTimeline > div > div {
+  flex: 1;
+  position: relative;
+  background: #233651;
+}
+#v3 .vTimeline button {
+  padding: 0;
+  gap: 0;
+  min-height: 0;
+  height: 100%;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-right: 1px solid #111e30;
+  border-radius: 0;
+}
+.vTimeline i {
+  width: 100%;
+  flex: 1;
+}
+#v3 .vTimeline .marked,
+#v3 .vTimeline button:hover {
+  outline: 2px solid white;
+  z-index: 1;
+}
+#v3 a {
+  color: #84c5ff;
+}
+@media (max-width: 980px) {
+  .vSplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #v3 .brief {
+    width: 100%;
+    background: #101b30ab;
+  }
+  #v3 .dsPanel {
+    padding: 13px;
+  }
+}
+@media (max-width: 620px) {
+  #v3 #vSteps {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #v3 .brief {
+    padding: 13px;
+  }
+  #v3 h1 {
+    font-size: 26px;
+  }
+  #v3 .dsStats {
+    gap: 6px;
+  }
+  #v3 .dsStats > div {
+    padding: 8px;
+  }
+  .vRacks {
+    grid-template-columns: repeat(16, 1fr);
+    padding: 8px;
+    gap: 3px;
+  }
+  .vRacks i {
+    height: 10px;
+  }
+  .vWire {
+    flex-wrap: wrap;
+    font-size: 11px;
+    gap: 3px;
+  }
+  .vChunks,
+  .vRanks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #v3 .vRanks button {
+    display: flex;
+    gap: 7px;
+  }
+  #v3 .dsRow {
+    gap: 6px;
+  }
+  #v3 button {
+    padding: 6px 9px;
+  }
+}

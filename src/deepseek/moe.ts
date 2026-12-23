@@ -1,5 +1,4 @@
-// One EP64 group. Synthetic router logits, projected scalar expert outputs.
-// The node index is also the group index. Placements only permute within nodes.
+// Eight logical routing groups. Each lives on one physical node, which may hold several groups.
 export const series = (n: number) => Array.from({ length: n }, (_, i) => i)
 export const tokens = series(128)
 export const experts = series(256)
@@ -7,11 +6,6 @@ export const nodes = series(8)
 export type Layout = 'block' | 'stripe' | 'balance'
 const origin = (i: number) => i % 64
 export const nodeOf = (gpu: number) => Math.floor(gpu / 8)
-function locationOf(id: number, layout: Layout) {
-  const base = (id >> 5) * 8,
-    local = id % 32
-  return base + (layout === 'stripe' ? local % 8 : Math.floor(local / 4))
-}
 function signal(t: number, e: number, layer: number) {
   let x = Math.imul(t + 1021, 0x3bea2d5b) ^ Math.imul(e + 588, 0x37a2dcab) ^ Math.imul(layer, 0x6fa35d91)
   x = Math.imul(x ^ (x >>> 16), 0x7feb352d)
@@ -54,8 +48,8 @@ function route(t: number, bias: number[], limit: number, layer: number) {
     output: shared + picks.reduce((a, p) => a + p.weight * p.value, 0),
   }
 }
-export function model(layer = 3, limit = 4, bias = experts.map(() => 0)) {
-  const routes = tokens.map((t) => route(t, bias, limit, layer))
+export function model(layer = 3, limit = 4, bias = experts.map(() => 0), window = 0) {
+  const routes = tokens.map((t) => route(t + window * tokens.length, bias, limit, layer))
   const hits = experts.map(() => 0)
   for (const r of routes) for (const p of r.picks) hits[p.id]++
   return { routes, hits, bias, layer, limit }
@@ -69,20 +63,23 @@ export function adjust(b: Batch, gamma: number) {
     b.bias.map((v, i) => v + Math.sign(mean - b.hits[i]) * gamma),
   )
 }
-export function place(b: Batch, layout: Layout, manual?: number[]) {
-  const load = series(64).map(() => 0)
-  const cards = series(64).map(() => [] as number[])
+export function place(b: Batch, layout: Layout, manual?: number[], ep = 64, tp = 1) {
+  const perGroup = ep / 8,
+    capacity = 256 / ep
+  const load = series(ep).map(() => 0)
+  const cards = series(ep).map(() => [] as number[])
   const gpu = experts.map(() => 0)
   for (const e of layout === 'balance' ? [...experts].sort((a, z) => b.hits[z] - b.hits[a]) : experts) {
-    let id = manual?.[e] ?? locationOf(e, layout)
+    const base = (e >> 5) * perGroup
+    let id = manual?.[e] ?? (layout === 'stripe' ? base + (e % perGroup) : Math.floor(e / capacity))
     if (!manual && layout === 'balance') {
-      const base = (e >> 5) * 8
-      id = nodes
+      id = series(perGroup)
         .map((i) => base + i)
-        .filter((i) => cards[i].length < 4)
+        .filter((i) => cards[i].length < capacity)
         .sort((a, z) => load[a] - load[z] || cards[a].length - cards[z].length || a - z)[0]
     }
-    if (nodeOf(id) !== e >> 5 || cards[id].length >= 4) throw Error('Invalid expert placement')
+    if (!cards[id] || nodeOf(id * tp) !== nodeOf(base * tp) || cards[id].length >= capacity)
+      throw Error('Invalid expert placement')
     gpu[e] = id
     cards[id].push(e)
     load[id] += b.hits[e]

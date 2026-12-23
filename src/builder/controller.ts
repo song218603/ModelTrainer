@@ -265,5 +265,5 @@ export function startBuilder(openLab: (config?: Strategy) => void, onComplete: (
   }
   update()
 
-  return { finished: () => s.done }
+  return { finished: () => s.done, connected: () => s.connected && s.slots === 255 }
 }

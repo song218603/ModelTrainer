@@ -62,7 +62,7 @@ function queue(p: number, m: number, rank: number) {
   for (let i = 0; i < inner; i++) emit(7, job('W'))
   return items
 }
-export function dual(p: number, m: number, overlap = true) {
+export function dual(p: number, m: number, overlap = true, duration?: (slot: Slot) => number) {
   if (![2, 4, 8, 16].includes(p) || !Number.isInteger(m) || m % 2 || m < 2 * p || m > 128)
     throw Error('Invalid pipeline size')
   const lanes = Array.from({ length: p }, (_, i) => queue(p, m, i))
@@ -88,8 +88,12 @@ export function dual(p: number, m: number, overlap = true) {
       }
       if (!Number.isFinite(start)) continue
       slot.start = start
-      slot.end =
-        start + (overlap && slot.jobs.length === 2 ? 6 : slot.jobs.reduce((a, j) => a + work[j.kind], 0))
+      const cost = duration
+        ? duration(slot)
+        : overlap && slot.jobs.length === 2
+          ? 6
+          : slot.jobs.reduce((a, j) => a + work[j.kind], 0)
+      slot.end = start + cost
       for (const j of slot.jobs) if (j.kind !== 'W') done.set(key(rank, j, j.kind === 'F'), slot.end)
       time[rank] = slot.end
       cursor[rank]++
