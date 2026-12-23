@@ -59,6 +59,24 @@ export class Pages {
     this.peak = Math.max(this.peak, this.owner.length - this.free.length)
     return true
   }
+  // Truncate an uncommitted, private verification tail. A retained partial page
+  // remains owned by this request and only its valid prefix can be addressed.
+  truncate(id: number, length: number) {
+    const table = this.tables.get(id),
+      old = this.valid.get(id)
+    if (!table || old === undefined || !Number.isInteger(length) || length < 0 || length > old)
+      throw Error('Invalid KV rollback')
+    const removed = table.splice(Math.ceil(length / this.size))
+    for (const block of removed.reverse()) {
+      this.owner[block] = -1
+      this.free.push(block)
+      this.freed.push(block)
+    }
+    this.returned += removed.length
+    this.waste += old - length - removed.length * this.size
+    this.valid.set(id, length)
+    return removed
+  }
   address(id: number, pos: number) {
     const length = this.valid.get(id) ?? 0
     if (pos < 0 || pos >= length) throw Error('Position outside KV cache')

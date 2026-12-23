@@ -1,6 +1,7 @@
 import { route, series } from '../../deepseek/moe.ts'
 import type { Session } from './batch/missions.ts'
 import type { Chat } from './chat/missions.ts'
+import type { Experiment } from './spec/settings.ts'
 import type { State, Parameters } from '../engine.ts'
 import { features, frequency, policy } from '../post/model.ts'
 import { exchange, kvBytes, linkTime, options, pool, ready, reference, type Cluster } from './cluster.ts'
@@ -15,6 +16,7 @@ export type Service = {
   cursor: number
   batch?: Session
   chat?: Chat
+  spec?: Experiment
 }
 export const createService = (): Service => ({ cluster: reference(), online: false, cursor: 0 })
 export function factors(text: string) {
@@ -54,7 +56,7 @@ export function loadModel(base: State, net: Parameters, scale: number) {
 }
 export type Model = ReturnType<typeof loadModel>
 type Cell = { latent: number; angle: number }
-type Cache = Cell[][]
+export type Cache = Cell[][]
 const softmax = (x: number[]) => {
   const hi = Math.max(...x),
     exp = x.map((z) => Math.exp(z - hi)),
@@ -69,32 +71,38 @@ function attend(cache: Cell[], hidden: number, angle: number) {
   const value = cache.reduce((sum, k, i) => sum + k.latent * weights[i], 0)
   return { latent, weights, value }
 }
-function forward(m: Model, c: Cluster, cache: Cache, token: string, decode: boolean) {
-  const pos = cache[0].length,
-    id = token.codePointAt(0)!
+// All columns of the block cross one layer before the next layer starts.
+// Ordered writes at each layer implement a triangular mask on the new positions.
+export function forwardBlock(m: Model, c: Cluster, cache: Cache, input: string[], decode: boolean) {
   const p = pool(c, decode)
-  const source = (decode && c.split ? p.ep - c.tp : 0) + (pos % c.tp)
-  let h = Math.sin(id * 1.7) + 0.1 * Math.cos(pos),
-    ib = 0,
-    nv = 0
-  const layers = series(61).map((l) => {
-    const att = attend(cache[l], h, pos * frequency(8 + (l % 24), m.scale))
-    h += 0.04 * att.value
-    if (l < 3) {
-      h += m.weights[l] * Math.tanh(h)
-      return { att }
-    }
-    const key = (Math.imul(id, 997) + pos * 131 + Math.round(h * 1000)) >>> 0
-    const r = route(key, m.bias[l - 3], 4, l)
-    const net = exchange(p, source, r.picks, r.shared, pos)
-    ib += net.ib
-    nv += net.nv
-    h += m.weights[l] * r.output
-    return { att, net, combined: r.output }
+  const rows = input.map((token, i) => {
+    const pos = cache[0].length + i,
+      id = token.codePointAt(0)!
+    const source = (decode && c.split ? p.ep - c.tp : 0) + (pos % c.tp)
+    return { token, id, pos, source, h: Math.sin(id * 1.7) + 0.1 * Math.cos(pos), ib: 0, nv: 0 }
   })
-  return { source, pos, token, layers, ib, nv, h }
+  const layers = series(61).map((l) =>
+    rows.map((row) => {
+      const { pos, id, source } = row
+      let h = row.h
+      const att = attend(cache[l], h, pos * frequency(8 + (l % 24), m.scale))
+      h += 0.04 * att.value
+      if (l < 3) {
+        row.h = h + m.weights[l] * Math.tanh(h)
+        return { att }
+      }
+      const key = (Math.imul(id, 997) + pos * 131 + Math.round(h * 1000)) >>> 0
+      const r = route(key, m.bias[l - 3], 4, l)
+      const net = exchange(p, source, r.picks, r.shared, pos)
+      row.ib += net.ib
+      row.nv += net.nv
+      row.h = h + m.weights[l] * r.output
+      return { att, net, combined: r.output }
+    }),
+  )
+  return rows.map((row, i) => ({ ...row, layers: layers.map((layer) => layer[i]) }))
 }
-export type Token = ReturnType<typeof forward>
+export type Token = ReturnType<typeof forwardBlock>[number]
 // Marginalize the four checkpoint answers over the already emitted prefix.
 export function nextToken(
   texts: string[],
@@ -134,13 +142,17 @@ export type Frame = {
   sample?: ReturnType<typeof nextToken>
   stop?: 'EOS' | 'length'
 }
-export function simulate(m: Model, c: Cluster, r: Request) {
-  const pair = factors(r.text)
-  if (!ready(c) || !pair || r.text.length > 96) throw Error('Invalid request or deployment')
+export function candidates(text: string) {
+  const pair = factors(text)
+  if (!pair || text.length > 96) throw Error('Invalid request')
   const [a, b] = pair,
     correct = String(a * b),
     other = String(b === 1 ? a + 1 : a)
-  const texts = ['答案：' + correct, correct, '答案：' + other, other]
+  return ['答案：' + correct, correct, '答案：' + other, other]
+}
+export function simulate(m: Model, c: Cluster, r: Request) {
+  if (!ready(c)) throw Error('Invalid deployment')
+  const texts = candidates(r.text)
   const prompt = Array.from(r.text),
     cache: Cache = series(61).map(() => [])
   const frames: Frame[] = [],
@@ -162,8 +174,7 @@ export function simulate(m: Model, c: Cluster, r: Request) {
     const p = pool(c, decode)
     let ib = 0,
       nv = 0
-    for (const t of input) {
-      const row = forward(m, c, cache, t, decode)
+    for (const row of forwardBlock(m, c, cache, input, decode)) {
       rows.push(row)
       ib += row.ib
       nv += row.nv

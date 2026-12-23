@@ -4,6 +4,7 @@ import { readSaved, save } from '../shared/storage.ts'
 import { type Service, validService } from './serve/engine.ts'
 import { validSession } from './serve/batch/missions.ts'
 import { validChat } from './serve/chat/missions.ts'
+import { validExperiment } from './serve/spec/settings.ts'
 import { type Post, validPost, complete } from './post/progress.ts'
 
 export function createJob() {
@@ -108,6 +109,14 @@ export function restore() {
         else if (j.service.chat.open && j.service.batch) j.service.batch.open = false
       } catch {
         j.service.chat = undefined
+      }
+    }
+    if (j?.service?.spec) {
+      const s = j.service
+      if (!validExperiment(s.spec!) || (!s.online && s.spec!.open)) s.spec = undefined
+      else if (s.spec!.open) {
+        if (s.chat) s.chat.open = false
+        if (s.batch) s.batch.open = false
       }
     }
     return data

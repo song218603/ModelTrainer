@@ -66,6 +66,11 @@ export function startV3(sources: Sources) {
 <p>Prefix Caching 从第一个 token 开始逐页匹配完整前缀。只有稳定的公共系统页可以跨用户共享，私有历史页还要匹配用户。未满的尾页不会共享。缓存命中减少 Prefill，仍须生成各自的回答。Prefill 与 Decode 物理池独立，交接会跳过目标池命中的页。</p>
 <p>对话记录保存在当前浏览器。输入窗口不足时，保留系统指令和新问题，移出最早的一整轮问答。显存紧张时，优先复用空闲块，再淘汰最久未用的零引用页。淘汰不删除原文，后续仍可重算。每个在场请求预留足够的增长空间。用精确 token 序列模拟前缀索引，每个字符和角色标记各算一个 token。</p>
 <p>预设对话有四轮。手动模式用代号、乘法与追问测试历史，上限 32 条消息。代号回答由保留的消息决定，乘法模板复用最终策略概率。这里只演示缓存和上下文管理。对照组使用相同输入窗口与对话脚本，基于同一调度器估算延迟。</p>
+<h3>⑨ MTP 与投机解码</h3>
+<p>从「单请求追踪」发送一道乘法题，再切换到「MTP · 投机解码」。默认 K = 1，先看主模型产生首字，点「下一步」观察 MTP 如何使用前序隐藏状态和这个字的嵌入。也可以在「多用户并发」里把已有的流量配置带入压测。</p>
+<p>V3 公开配置只有一层额外 MTP。K = 2、4 是递归草拟的教学扩展。单条回放用最终策略、61 层标量主干和一个简化的草稿模块。草稿共用候选输出分布，用标量投影与可控扰动模拟误差，没有加载真实 MTP 权重。各列沿同一批次逐层计算，浏览器用有序写入实现因果约束。</p>
+<p>验证时，把上次提交的末字和草稿一起送入主模型。贪心模式只接受与主模型首选相同的 token。概率模式按 min(1, p/q) 验收，失败后按归一化的正差分布补采。拒绝后截断每层临时 KV，完整空页归还池，最后一个纠正或额外输出留待下轮输入。EOS 直接结束。</p>
+<p>并发实验沿用批处理调度器，固定请求长度和到达时间，以匹配率模拟草稿误差，每深入一位降低 7 个百分点。草稿串行成本按每层草拟步骤占基础时长的 13% 估算，另按验证位置和带宽计费。KV 不足或预算紧张时主动缩短草稿。模拟值不用于预测生产性能。第一关有意注入第二位错误。</p>
 <p>每 GPU 假设有效 420 TFLOP/s、IB 40 GB/s，H800 / H100 机内 250 / 450 GB/s。按去重后的 FP8 分发和 BF16 合并估算跨机载荷，样本峰均比超出 1 的部分按 25% 计入专家计算，配对最多隐藏互补工作量的 80%。均为教学假设，时间与 Loss 不用于预测真实训练效果。</p>
 <p><a href="https://arxiv.org/html/2412.19437v1" target="_blank" rel="noopener">V3 技术报告 ↗</a>　<a href="https://github.com/deepseek-ai/DualPipe" target="_blank" rel="noopener">DualPipe 实现 ↗</a></p></dialog>`
   drawBase(el('vSky') as HTMLCanvasElement)
@@ -87,7 +92,7 @@ export function startV3(sources: Sources) {
     service.click('step', 0)
     if (service.finished()) pause()
     render()
-    if (timer) timer = window.setTimeout(serviceLoop, service.multi() ? 280 : 1350)
+    if (timer) timer = window.setTimeout(serviceLoop, service.delay())
   }
   function postLoop() {
     if (!timer || !post) return

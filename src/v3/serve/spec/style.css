@@ -1,0 +1,159 @@
+#v3 button[data-v='sv-sbench'],
+#v3 button[data-v='sv-withspec'] {
+  background: var(--sea);
+  color: #07242a;
+  font-weight: 650;
+}
+.spColumns {
+  display: grid;
+  grid-template-columns: minmax(80px, 1.3fr) repeat(var(--cols), minmax(0, 1fr));
+  gap: 6px;
+  margin: 16px 0;
+}
+#v3 .spColumns > * {
+  display: grid;
+  grid-template-rows: 24px 34px 34px 26px;
+  align-items: center;
+  padding: 5px 0;
+  min-width: 0;
+  font: 13px var(--mono);
+  color: #c8ddf9;
+}
+#v3 .spColumns button {
+  background: #142841;
+}
+#v3 .spColumns .focus {
+  outline: 2px solid #8fcaee;
+}
+#v3 .spColumns b,
+#v3 .spColumns button span {
+  font-size: 16px;
+}
+#v3 .spColumns .ok,
+.spCells .ok {
+  background: #104138;
+  color: #71f2c4;
+  border-color: #3ec99c;
+}
+#v3 .spColumns .muted {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+.spCells .bad,
+#v3 .spColumns .bad {
+  background: #4c2837;
+  border-color: #f17786;
+  color: #ff9d9d;
+}
+#v3 .spColumns button small,
+.spCells small {
+  color: inherit;
+}
+.spNote {
+  padding: 13px 16px;
+  border-radius: 8px;
+  border: 1px solid #2d4d68;
+  background: #0c1b2d;
+  margin: 13px 0;
+  line-height: 1.65;
+}
+#v3 .spNote p {
+  margin: 5px 0;
+}
+.spNote + details summary,
+.spCells ~ details summary {
+  color: #83caf8;
+  cursor: pointer;
+}
+.spStats.btMetrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.spCells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0;
+}
+.spCells div {
+  display: grid;
+  min-width: 42px;
+  padding: 4px;
+  gap: 5px;
+  justify-items: center;
+  border-radius: 6px;
+  background: #172d46;
+  border: 1px solid #355069;
+  color: #b4c9e3;
+}
+.spCells div.temp {
+  background: #433327;
+  color: #ffc480;
+  border-color: #8f6631;
+}
+.spCells div.bad b {
+  text-decoration: line-through;
+}
+.spScroll {
+  overflow-x: auto;
+  margin: 15px 0;
+}
+.spScroll table {
+  width: 100%;
+  border-spacing: 3px;
+  white-space: nowrap;
+  text-align: center;
+  font: 14px var(--mono);
+}
+.spScroll th,
+.spScroll td {
+  background: #172c44;
+  padding: 11px 7px;
+  border-radius: 5px;
+}
+.spScroll th {
+  background: #0e1d33;
+  color: #9cc2df;
+}
+.spScroll .picked td {
+  color: #82ffd1;
+  background: #123f38;
+}
+@media (max-width: 620px) {
+  .spColumns {
+    gap: 3px;
+    grid-template-columns: 68px repeat(var(--cols), minmax(0, 1fr));
+  }
+  #v3 .spColumns b,
+  #v3 .spColumns button span {
+    font-size: 14px;
+  }
+  #v3 .spColumns > *,
+  #v3 .spColumns small {
+    font-size: 11px;
+  }
+  .spCells div {
+    min-width: 36px;
+  }
+}
+.spMask {
+  display: grid;
+  grid-template-columns: 55px repeat(var(--n), minmax(0, 1fr));
+  gap: 4px;
+  margin: 10px 0;
+}
+.spMask > * {
+  border-radius: 5px;
+  background: #153b40;
+  color: #7cede0;
+  padding: 5px;
+  text-align: center;
+  font: 13px var(--mono);
+}
+.spMask i {
+  color: #63809e;
+  background: #101e30;
+}
+.spMask b {
+  background: #203650;
+  color: #d1e3fc;
+}

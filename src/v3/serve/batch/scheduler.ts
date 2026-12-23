@@ -2,6 +2,7 @@ import { series } from '../../../deepseek/moe.ts'
 import { kvBytes, pool, type Cluster } from '../cluster.ts'
 import type { Model } from '../engine.ts'
 import { Pages } from './pages.ts'
+import type { Verification } from '../spec/throughput.ts'
 
 export const options = {
   users: [32, 128, 512, 1024],
@@ -108,6 +109,7 @@ const p95 = (xs: number[]) =>
 
 // A synchronous iteration. Split pools run their work concurrently, then synchronize.
 export class Scheduler {
+  verification?: Verification
   c: Cluster
   plan: Plan
   tasks: Task[]
@@ -197,11 +199,15 @@ export class Scheduler {
       r.blocked++
       this.waits++
     }
+    const verify = this.verification
+    verify?.begin()
+    let remaining = this.active.filter((r) => r.phase === 'decode').length
     let history = 0
     for (const r of this.active) {
       if (r.phase !== 'decode') continue
       const next = r.prompt + r.sent
-      if (!dec.grow(r.id, next)) {
+      const room = Math.floor((plan.budget - (verify?.positions ?? 0)) / remaining--)
+      if (!(verify ? verify.reserve(dec, r, room) : dec.grow(r.id, next))) {
         block(r)
         continue
       }
@@ -218,7 +224,7 @@ export class Scheduler {
       f.moves.push(r.id)
       f.transfer += (r.prompt - reused) * kvBytes
     }
-    let left = plan.budget - (c.split ? 0 : f.decodes.length)
+    let left = plan.budget - (c.split ? 0 : (verify?.positions ?? f.decodes.length))
     if (!this.active.length && this.admitted === this.cohortEnd)
       this.cohortEnd = Math.min(this.arrived, this.admitted + plan.slots)
     const prefill = (r: Task) => {
@@ -261,7 +267,10 @@ export class Scheduler {
       d = pool(c, true)
     const overhead = (gb: number) => Math.min(gb, 37 * c.bytes) / 2.5 + 0.35 + 0.122 * Math.log2(c.tp)
     const preCost = f.tokens * (0.18 / c.tp + 0.015) * (1 + f.tokens / 4096)
-    const decodeCost = n * (0.035 + (0.028 * 50) / c.ib) + (history * kvBytes) / 2.5e9
+    const decodeCost =
+      n * (0.035 + (0.028 * 50) / c.ib) +
+      (history * kvBytes) / 2.5e9 +
+      (verify?.extraCost(overhead(d.weights), c.ib) ?? 0)
     const moveCost = f.transfer ? 0.008 + f.transfer / (c.ib * 1e6) : 0
     f.ms = c.split
       ? Math.max(
@@ -272,6 +281,7 @@ export class Scheduler {
       : overhead(p.weights) + preCost + decodeCost
     if (!f.tokens && !n && !f.moves.length) throw Error('No progress in scheduler')
     this.clock += f.ms
+    verify?.commit(dec)
     for (const p of this.pools) p.publish()
     this.waste += this.pools.reduce((v, p) => v + p.waste, 0)
     for (const id of f.moves) {
@@ -282,7 +292,10 @@ export class Scheduler {
       const r = this.tasks[id]
       if (r.read === r.prompt) this.emit(r, f)
     }
-    for (const id of f.decodes) this.emit(this.tasks[id], f)
+    for (const id of f.decodes) {
+      const count = verify?.issued.get(id)?.count ?? 1
+      for (let i = 0; i < count; i++) this.emit(this.tasks[id], f)
+    }
     this.active = this.active.filter((r) => r.phase !== 'done')
     this.arrive()
     f.freed = this.pools.reduce((v, p) => v + p.freed.length, 0)

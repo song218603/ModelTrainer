@@ -11,6 +11,8 @@ import { laboratory } from './batch/workspace.ts'
 import './batch/style.css'
 import { initialChat } from './chat/missions.ts'
 import { conversations } from './chat/workspace.ts'
+import { initialExperiment } from './spec/settings.ts'
+import { speculation } from './spec/workspace.ts'
 
 export function deployment(job: Job, save: () => void) {
   const post = job.post
@@ -19,7 +21,9 @@ export function deployment(job: Job, save: () => void) {
   const s = (job.service ??= createService())
   let lab = s.online && s.batch ? laboratory(s.cluster, model, s.batch, save) : undefined
   let chat = s.chat?.open ? conversations(s.cluster, model, s.chat, save) : undefined
-  const panel = () => (s.chat?.open ? chat : s.batch?.open ? lab : undefined)
+  const current = () => ({ text: s.request?.text, plan: s.batch?.plan })
+  let spec = s.spec?.open ? speculation(s.cluster, model, s.spec, current, save) : undefined
+  const panel = () => (s.spec?.open ? spec : s.chat?.open ? chat : s.batch?.open ? lab : undefined)
   const multi = () => !!panel()
   const focus = initialFocus()
   let trace: Trace | undefined
@@ -60,6 +64,7 @@ export function deployment(job: Job, save: () => void) {
     return true
   }
   function configure(key: string, n: number) {
+    if (key.startsWith('s-')) return spec?.change(key.slice(2), n)
     if (key.startsWith('c-')) return chat?.change(key.slice(2), n)
     if (key.startsWith('b-')) return lab?.change(key.slice(2), n)
     if (key === 'layer') {
@@ -75,7 +80,17 @@ export function deployment(job: Job, save: () => void) {
     }
   }
   function click(action: string, n: number) {
-    if (action === 'multi' || action === 'single' || action === 'chat') {
+    if (['multi', 'single', 'chat', 'spec', 'withspec'].includes(action)) {
+      const useSpec = action === 'spec' || action === 'withspec'
+      if (useSpec && !spec) {
+        s.spec ??= initialExperiment()
+        if (s.request && !s.spec.lesson) s.spec.text = s.request.text
+        spec = speculation(s.cluster, model, s.spec, current, save)
+      }
+      if (s.spec) s.spec.open = useSpec
+      if (action === 'spec' && s.request && s.spec && !s.spec.lesson && s.spec.text !== s.request.text)
+        spec?.click('slevel', 0)
+      if (action === 'withspec') spec?.click('sload', 0)
       if (!chat && action === 'chat') {
         s.chat ??= initialChat()
         chat = conversations(s.cluster, model, s.chat, save)
@@ -105,6 +120,11 @@ export function deployment(job: Job, save: () => void) {
         s.online = ready(s.cluster)
         break
       case 'config':
+        if (s.spec) {
+          s.spec.open = false
+          s.spec.step = 0
+          spec = undefined
+        }
         if (s.chat) {
           s.chat.open = false
           s.chat.step = 0
@@ -145,7 +165,7 @@ export function deployment(job: Job, save: () => void) {
   const finished = () => panel()?.finished() ?? (!trace || s.cursor >= trace.frames.length - 1)
   function render(body: HTMLElement, playing: boolean) {
     const tabs = s.online
-      ? `<div class="vLine btTabs"><div class="dsRow">${button('sv-single', '单请求追踪', !multi())}${button('sv-multi', '多用户并发 · 调度关卡', !!s.batch?.open)}${button('sv-chat', '多轮对话 · 前缀缓存', !!s.chat?.open)}</div>${multi() ? button('sv-config', '调整部署') : ''}</div>`
+      ? `<div class="vLine btTabs"><div class="dsRow">${button('sv-single', '单请求追踪', !multi())}${button('sv-multi', '多用户并发 · 调度关卡', !!s.batch?.open)}${button('sv-chat', '多轮对话 · 前缀缓存', !!s.chat?.open)}${button('sv-spec', 'MTP · 投机解码', !!s.spec?.open)}</div>${multi() ? button('sv-config', '调整部署') : ''}</div>`
       : ''
     body.innerHTML = tabs + (panel()?.view(playing) ?? serviceView(s, trace, focus, playing, alternate))
     const list = body.querySelector('.ccMessages')
@@ -161,6 +181,7 @@ export function deployment(job: Job, save: () => void) {
     finished,
     render,
     seek: (n: number) => (multi() ? panel()!.seek(n) : seek(n)),
-    multi,
+
+    delay: () => (s.spec?.open ? 980 : multi() ? 280 : 1350),
   }
 }
