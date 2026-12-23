@@ -1,21 +1,15 @@
 import './style.css'
-import './communication.css'
 import {
   createIcons,
-  Boxes,
+  Workflow,
+  Rows3,
+  Columns3,
   List,
   Pause,
   Play,
   ChevronDown,
   CircleHelp,
-  Layers,
-  Minus,
-  Plus,
-  Scan,
   RotateCcw,
-  Maximize,
-  Minimize,
-  Cpu,
   ChevronLeft,
   ChevronRight,
   Activity,
@@ -26,28 +20,24 @@ import {
   SkipBack,
   SkipForward,
   Route,
+  ArrowRight,
 } from 'lucide'
 import { snapshot, sample, layers, statusNames, colors, nodeName, gpuName, pad } from './simulation'
-import { makeScene } from './cluster'
-import { type Parallel, transfer, role, blockMiB, stepCount, stepSeconds } from './ring'
+import { createMatrix } from './matrix'
+import { type Parallel, transfer, blockMiB, stepCount, stepSeconds, reductionExample } from './ring'
 
 const $ = (id: string) => document.getElementById(id)!
 const select = (id: string) => $(id) as HTMLSelectElement
 const icons = {
-  Boxes,
+  Workflow,
+  Rows3,
+  Columns3,
   List,
   Pause,
   Play,
   ChevronDown,
   CircleHelp,
-  Layers,
-  Minus,
-  Plus,
-  Scan,
   RotateCcw,
-  Maximize,
-  Minimize,
-  Cpu,
   ChevronLeft,
   ChevronRight,
   Activity,
@@ -58,6 +48,7 @@ const icons = {
   SkipBack,
   SkipForward,
   Route,
+  ArrowRight,
 }
 const gauges = [
   ['memory', '显存占用', 'memory-stick', '#589fff', '/ 80 GB', 80],
@@ -83,28 +74,28 @@ $('gauges').innerHTML = gauges
 createIcons({ icons })
 const dialog = document.querySelector('dialog')!
 const table = document.querySelector('tbody')!
+
 let selected = 10,
   seconds = 0,
   paused = false,
-  list = false,
-  layer: number = layers.length
-const flowLayer = layers.length
+  layer = 0
+let view: 'sceneTab' | 'metricsTab' | 'listTab' = 'sceneTab'
+const replay = () => view === 'sceneTab'
+const matrix = createMatrix(choose)
 let parallel: Parallel = 'DP'
 let monitorTime = 0
 let replayTime = 0
-const replay = () => layer === flowLayer && !list && !!scene
 const step = () => Math.floor(replayTime / stepSeconds) % stepCount
 const progress = () => (replayTime / stepSeconds) % 1
 const currentTransfer = () => transfer(selected, parallel, step())
 let samples = snapshot(0)
-let scene: ReturnType<typeof makeScene> | undefined
 const total = (key: 'memory' | 'power' | 'util') => samples.reduce((n, s) => n + s[key], 0)
 const unit = (v: number | string, label: string) => v + '<small>' + label + '</small>'
 const dot = (index: number) => '<b style="--tone:' + colors[index] + '"></b>' + statusNames[index]
 function options(id: string, labels: readonly string[]) {
   labels.forEach((label, i) => select(id).add(new Option(label, String(i))))
 }
-options('layer', [...layers, '通信路径'])
+options('layer', layers)
 select('layer').value = String(layer)
 options('filter', ['全部节点', ...Array.from({ length: 8 }, (_, n) => nodeName(n * 8))])
 options('stateFilter', ['全部状态', ...statusNames])
@@ -137,24 +128,28 @@ function refreshTable() {
 }
 const steps = Array.from({ length: stepCount }, (_, i) => {
   const b = document.createElement('button')
+  b.textContent = String(i + 1)
   b.title = (i < 7 ? 'Reduce-Scatter' : 'All-Gather') + ' · 第 ' + (i + 1) + ' 步'
   b.setAttribute('aria-label', b.title)
   b.onclick = () => jump(i)
   $('steps').append(b)
   return b
 })
-const members = Array.from({ length: 8 }, () => {
-  const button = document.createElement('button')
-  $('members').append(button)
-  return button
-})
+
 function updateFlow() {
   const t = currentTransfer()
-  $('dp').setAttribute('aria-pressed', String(parallel === 'DP'))
-  $('tp').setAttribute('aria-pressed', String(parallel === 'TP'))
-  $('fabric').textContent = parallel === 'DP' ? 'InfiniBand · 梯度同步' : 'NVLink · 张量归约'
-  $('payload').textContent = '每卡 ' + blockMiB * 8 + ' MiB'
-  $('phase').textContent = t.reducing ? 'Reduce-Scatter' : 'All-Gather'
+  const dp = parallel === 'DP'
+  $('dp').setAttribute('aria-pressed', String(dp))
+  $('tp').setAttribute('aria-pressed', String(!dp))
+  $('summary').textContent = dp
+    ? '同一列的 GPU 各自处理一部分样本，再同步同一参数分片的梯度。'
+    : '同一行的 GPU 分担一层的计算，这里对行并行线性层的部分输出求和。'
+  $('fabric').textContent = dp ? '跨节点 · InfiniBand' : '节点内 · NVLink'
+  $('phase').textContent = t.reducing ? '归约分散 · 逐元素相加' : '全收集 · 保存归约结果'
+  $('block').textContent = '分块 ' + pad(t.receiveBlock)
+  document
+    .querySelectorAll('.phases span')
+    .forEach((el, i) => el.classList.toggle('active', i === (t.reducing ? 0 : 1)))
   $('stepLabel').textContent = '第 ' + (t.step + 1) + ' / ' + stepCount + ' 步'
   steps.forEach((b, i) => {
     b.classList.toggle('done', i < t.step)
@@ -164,47 +159,52 @@ function updateFlow() {
   $('tx').textContent = gpuName(t.next)
   $('rxBlock').textContent = '分块 ' + pad(t.receiveBlock) + ' · ' + blockMiB + ' MiB'
   $('txBlock').textContent = '分块 ' + pad(t.sendBlock) + ' · ' + blockMiB + ' MiB'
+
+  const ex = reductionExample(t)
+  const number = (label: string, n: number) => '<div><b>' + n + '</b><small>' + label + '</small></div>'
+  $('math').innerHTML =
+    number('从 ' + pad(t.previous) + ' 收到', ex.incoming) +
+    (t.reducing ? '<i>+</i>' + number('本地值', ex.local) + '<i>=</i>' : '<i>→</i>') +
+    number(t.reducing ? (t.step === 6 ? '完整和' : '部分和') : '写入本地', ex.result)
   $('action').textContent = t.reducing
-    ? '把收到的分块 ' +
-      pad(t.receiveBlock) +
-      ' 与本地数据相加，' +
-      (t.step === 6 ? '得到该分块的完整归约结果。' : '下一步将部分和发给 ' + gpuName(t.next) + '。')
-    : '保存分块 ' +
-      pad(t.receiveBlock) +
-      ' 的完整归约结果，' +
-      (t.step === 13 ? '本轮结束后每张卡都有全部 8 个分块。' : '下一步继续向下游转发。')
+    ? t.step === 6
+      ? '8 张卡的贡献已全部相加。下一步开始分发结果。'
+      : '本步结束后已累加 ' +
+        (t.step + 2) +
+        ' 张卡的值。下一步把 ' +
+        ex.result +
+        ' 发给 ' +
+        gpuName(t.next) +
+        '。'
+    : t.step === 13
+      ? '本步结束后，组内每张卡都持有完整的 8 个分块。'
+      : '分块已完成求和，直接保存并在下一步转发。'
   $('follow').querySelector('span')!.textContent =
     t.step === 13 ? '本轮结束 · 从头演示' : '跟随分块 ' + pad(t.sendBlock) + ' 到 ' + gpuName(t.next)
-  members.forEach((b, i) => {
-    const id = t.group[i]
-    b.textContent = pad(id)
-    b.title = gpuName(id) + ' · ' + nodeName(id)
-    b.setAttribute('aria-label', b.title)
-    b.setAttribute('aria-pressed', String(id === selected))
-    b.className = role(t, id)
-    b.onclick = () => choose(id)
-  })
+
   $('legend').innerHTML =
-    '<span><b style="--tone:#54bdff"></b>接收</span><span><b style="--tone:#ffb458"></b>发送</span><span><b style="--tone:#3ac8b2"></b>同组</span>'
-  $('status').style.setProperty('--tone', '#54bdff')
-  $('status').textContent = '通信演示'
-  scene?.update(samples, selected, 0, t)
-  scene?.animate(progress())
+    '<span class="self">选中</span><span class="receive">上游</span><span class="send">下游</span><span class="member">同组</span>'
+  matrix.render(samples, selected, 0, t)
+  matrix.animate(progress())
 }
 function syncControls() {
-  const active = replay()
-  for (const name of ['communication', 'modes']) $(name).hidden = !active
-  for (const name of ['totals', 'monitor', 'tasks']) $(name).hidden = active
-  $('connect').hidden = !scene
-  $('live').classList.toggle('halt', paused)
-  $('live').querySelector('span')!.textContent = paused
-    ? '模拟已暂停'
-    : active
-      ? '通信演示中'
-      : '模拟运行中'
-  $('flowPause').textContent = paused ? '继续演示' : '暂停演示'
-  $('flowPause').setAttribute('aria-label', $('flowPause').textContent!)
-  setIcon('pause', paused ? 'play' : 'pause', paused ? '继续模拟' : '暂停模拟')
+  const active = replay(),
+    list = view === 'listTab'
+  for (const id of ['communication', 'modes', 'ring']) $(id).hidden = !active
+  for (const id of ['totals', 'monitor', 'monitorControls', 'tasks', 'connect']) $(id).hidden = active
+  $('view').hidden = list
+  $('layer').hidden = active || list
+  $('inventory').hidden = !list
+  $('title').textContent = active ? '多卡并行通信' : list ? '设备列表' : '设备状态'
+  if (!active) $('summary').textContent = '模拟负载 · 64 张 H100 · 每卡 80 GB 显存'
+  for (const id of ['sceneTab', 'listTab', 'metricsTab'])
+    $(id).setAttribute('aria-pressed', String(view === id))
+  $('live').textContent = paused ? '已暂停' : '模拟中'
+  const icon = '<i data-lucide="' + (paused ? 'play' : 'pause') + '"></i>'
+  $('flowPause').innerHTML = icon + (paused ? '继续' : '暂停')
+  $('pause').innerHTML = icon
+  $('pause').setAttribute('aria-label', paused ? '继续模拟' : '暂停模拟')
+  createIcons({ icons })
 }
 function refreshClock() {
   const time = replay() ? Math.floor(replayTime) : seconds
@@ -224,7 +224,7 @@ function refresh() {
     return
   }
   $('op').textContent = s.op
-  $('status').style.setProperty('--tone', colors[s.status])
+
   $('status').innerHTML = dot(s.status)
   $('util').innerHTML = unit(s.util, '%')
 
@@ -252,55 +252,31 @@ function refresh() {
         (layer === 3 ? '#986e0b,#ff5748' : '#0b3f98,#3ef0a6') +
         ')"></i>' +
         ['', '100%', '80 GB', '80°C'][layer]
-  if (list) refreshTable()
-  else scene?.update(samples, selected, layer)
+  if (view === 'listTab') refreshTable()
+  else matrix.render(samples, selected, layer)
 }
 function choose(id: number) {
   selected = (id + 64) % 64
   refresh()
-  if (list && !rows[selected].hidden) rows[selected].scrollIntoView({ block: 'nearest' })
+  if (view === 'listTab' && !rows[selected].hidden) rows[selected].scrollIntoView({ block: 'nearest' })
 }
 function browse(step: number) {
-  if (!list) return choose(selected + step)
+  if (view !== 'listTab') return choose(selected + step)
   for (let i = 1; i <= 64; i++) {
     const id = (selected + i * step + 64) % 64
     if (!rows[id].hidden) return choose(id)
   }
 }
-function mode(showList: boolean) {
-  list = showList
-  $('view').hidden = list
-  $('inventory').hidden = !list
-  $('sceneTab').setAttribute('aria-pressed', String(!list))
-  $('listTab').setAttribute('aria-pressed', String(list))
-  if (list && document.body.classList.contains('wide')) expand()
+
+function mode(next: typeof view) {
+  view = next
   syncControls()
   refresh()
-  if (list && !rows[selected].hidden) rows[selected].scrollIntoView({ block: 'nearest' })
-}
-function setIcon(id: string, icon: string, label: string) {
-  $(id).title = label
-  $(id).setAttribute('aria-label', label)
-  $(id).innerHTML = '<i data-lucide="' + icon + '"></i>'
-  createIcons({ icons })
-}
-function expand() {
-  const wide = document.body.classList.toggle('wide')
-  setIcon('expand', wide ? 'minimize' : 'maximize', wide ? '显示详情' : '放大场景')
+  if (view === 'listTab' && !rows[selected].hidden) rows[selected].scrollIntoView({ block: 'nearest' })
 }
 function togglePause() {
   paused = !paused
   syncControls()
-}
-function changeLayer(value: number) {
-  layer = value
-  select('layer').value = String(value)
-  if (list) mode(false)
-  else {
-    syncControls()
-    refresh()
-  }
-  document.querySelector('.sideBody')!.scrollTop = 0
 }
 function jump(target: number) {
   paused = true
@@ -319,7 +295,6 @@ $('dp').onclick = () => {
   refresh()
 }
 $('tp').onclick = () => {
-  if (parallel === 'TP') scene?.frameNode(selected)
   parallel = 'TP'
   refresh()
 }
@@ -335,42 +310,35 @@ $('restart').onclick = restart
 $('backStep').onclick = () => jump(step() - 1)
 $('nextStep').onclick = () => jump(step() + 1)
 $('flowPause').onclick = togglePause
-$('connect').onclick = () => changeLayer(flowLayer)
-$('inspect').onclick = () => changeLayer(0)
-$('layer').onchange = () => changeLayer(+select('layer').value)
+
+$('connect').onclick = () => mode('sceneTab')
+$('layer').onchange = () => {
+  layer = +select('layer').value
+  refresh()
+}
 $('filter').onchange = $('stateFilter').onchange = refreshTable
-$('sceneTab').onclick = () => mode(false)
-$('listTab').onclick = () => mode(true)
+for (const tab of ['sceneTab', 'metricsTab', 'listTab'] as const) $(tab).onclick = () => mode(tab)
 $('prev').onclick = () => browse(-1)
 $('next').onclick = () => browse(1)
 $('pause').onclick = togglePause
-$('in').onclick = () => scene?.zoom(1.2)
-$('out').onclick = () => scene?.zoom(1 / 1.2)
-$('reset').onclick = () => scene?.reset()
-$('above').onclick = () => scene?.reset(true)
-$('expand').onclick = expand
 $('help').onclick = () => dialog.showModal()
 $('close').onclick = () => dialog.close()
 document.addEventListener('keydown', (e) => {
   if (dialog.open || e.target instanceof HTMLSelectElement || e.altKey || e.metaKey || e.ctrlKey) return
-  if (e.key === 'ArrowRight') browse(1)
-  if (e.key === 'ArrowLeft') browse(-1)
-  if (e.key === 'Escape' && document.body.classList.contains('wide')) expand()
-  if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
+  const offset = ({ ArrowRight: 1, ArrowLeft: -1, ArrowUp: -8, ArrowDown: 8 } as Record<string, number>)[
+    e.key
+  ]
+  if (offset) {
+    e.preventDefault()
+    browse(view === 'listTab' ? Math.sign(offset) : offset)
+    if ((e.target as Element)?.closest('#matrix'))
+      document.querySelector<HTMLButtonElement>('[data-gpu="' + selected + '"]')?.focus()
+  }
+  if (e.code === 'Space' && (!(e.target instanceof HTMLButtonElement) || e.target.closest('#matrix'))) {
     e.preventDefault()
     togglePause()
   }
 })
-try {
-  scene = makeScene($('world') as HTMLCanvasElement, choose)
-} catch (error) {
-  console.error(error)
-  mode(true)
-  const btn = $('sceneTab') as HTMLButtonElement
-  btn.textContent = '3D 场景不可用'
-  btn.disabled = true
-  btn.title = '请启用 WebGL 2 和硬件加速后刷新'
-}
 syncControls()
 refresh()
 // Both modes share controls but keep separate timelines. Pausing also freezes
@@ -380,8 +348,8 @@ function tick(now: number) {
   const elapsed = Math.min(0.25, Math.max(0, (now - last) / 1000))
   last = now
   requestAnimationFrame(tick)
-  if (paused || document.hidden) return
-  const delta = elapsed * Number(select('speed').value)
+  if (paused || document.hidden || dialog.open) return
+  const delta = elapsed * (replay() ? Number(select('speed').value) : 1)
   if (replay()) {
     const before = step(),
       time = Math.floor(replayTime)
@@ -389,7 +357,7 @@ function tick(now: number) {
     if (step() !== before) refresh()
     else {
       if (time !== Math.floor(replayTime)) refreshClock()
-      scene?.animate(progress())
+      matrix.animate(progress())
     }
   } else {
     monitorTime += delta

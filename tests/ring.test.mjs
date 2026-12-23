@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { stepCount, transfer, role } from '../src/ring.ts'
+import { stepCount, transfer, role, reductionExample } from '../src/ring.ts'
 
 for (const parallel of ['DP', 'TP']) {
   test(parallel + ' — validate every peer and block for all GPUs in all steps', () => {
@@ -31,7 +31,13 @@ for (const parallel of ['DP', 'TP']) {
     )
     for (let step = 0; step < stepCount; step++) {
       const outgoing = buffers.map((blocks, id) => {
-        const { next, sendBlock, reducing } = transfer(id, parallel, step)
+        const t = transfer(id, parallel, step)
+        const { next, sendBlock, reducing } = t
+        const example = reductionExample(t)
+        const forwardValue =
+          step === 0 ? t.rank + 1 : reductionExample(transfer(id, parallel, step - 1)).result
+        assert.equal(forwardValue, reductionExample(transfer(next, parallel, step)).incoming)
+        if (step >= 6) assert.equal(example.result, 36)
         return { next, block: sendBlock, value: blocks[sendBlock], reducing }
       })
       for (const { next, block, value, reducing } of outgoing) {

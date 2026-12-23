@@ -2,176 +2,175 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#090e15" />
-    <title>ModelTrainer · 训练集群</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ModelTrainer · 多卡并行训练</title>
     <link rel="icon" href="/logo.svg" />
   </head>
   <body>
     <header>
-      <div class="brand"><img src="/logo.svg" width="32" height="32" alt="" />ModelTrainer</div>
-      <nav>
-        <button id="sceneTab" aria-pressed="true"><i data-lucide="boxes"></i>集群视图</button
-        ><button id="listTab" aria-pressed="false"><i data-lucide="list"></i>设备列表</button>
-      </nav>
-      <div class="player">
-        <span id="live"><b></b><span>模拟运行中</span></span>
-        <time id="clock">00:00:00</time>
-        <button class="icon" id="pause" aria-label="暂停模拟" title="暂停模拟">
-          <i data-lucide="pause"></i>
-        </button>
-        <label class="dropdown speed"
-          ><select id="speed" aria-label="模拟速度">
-            <option value="1">1×</option>
-            <option value="2">2×</option>
-            <option value="5">5×</option>
-            <option value="10">10×</option></select
-          ><i data-lucide="chevron-down"></i
-        ></label>
-        <button class="icon" id="help" title="操作说明" aria-label="操作说明">
-          <i data-lucide="circle-help"></i>
-        </button>
+      <div class="wrap top">
+        <div class="brand"><img src="/logo.svg" alt="" width="26" height="26" />ModelTrainer</div>
+        <nav aria-label="视图">
+          <button id="sceneTab"><i data-lucide="workflow"></i>通信演示</button>
+          <button id="metricsTab"><i data-lucide="activity"></i>设备状态</button>
+          <button id="listTab"><i data-lucide="list"></i>设备列表</button>
+        </nav>
+        <button id="help" aria-label="学习指南"><i data-lucide="circle-help"></i>学习指南</button>
       </div>
     </header>
-    <main>
-      <section id="space">
-        <div id="view">
-          <canvas id="world" aria-label="64 卡集群，可点击 GPU；也可以在设备列表中选择"></canvas>
-          <canvas id="arcs" aria-hidden="true" hidden></canvas>
-          <div id="tags"></div>
-          <div id="tip" hidden></div>
-          <label class="dropdown layer"
-            ><i data-lucide="layers"></i
-            ><select id="layer" aria-label="集群图层"></select
-            ><i data-lucide="chevron-down"></i
-          ></label>
-          <div id="legend"></div>
-          <div class="tools">
-            <button class="icon" id="out" title="缩小" aria-label="缩小">
-              <i data-lucide="minus"></i>
-            </button>
-            <button class="icon" id="in" title="放大" aria-label="放大">
-              <i data-lucide="plus"></i>
-            </button>
-            <span></span>
-            <button class="icon" id="above" title="俯视图" aria-label="俯视图">
-              <i data-lucide="scan"></i>
-            </button>
-            <button class="icon" id="reset" title="重置视角" aria-label="重置视角">
-              <i data-lucide="rotate-ccw"></i>
-            </button>
-            <button class="icon" id="expand" title="放大场景" aria-label="放大场景">
-              <i data-lucide="maximize"></i>
-            </button>
-          </div>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <h1 id="title">多卡并行通信</h1>
+          <p id="summary"></p>
         </div>
-        <div class="overview">
-          <h1>H100 训练集群</h1>
-          <span>8 个节点 <em>/</em> 64 张 GPU</span>
-          <div class="modes" id="modes" hidden>
-            <div role="group" aria-label="通信范围">
-              <button id="dp" aria-pressed="true">跨节点 DP</button>
-              <button id="tp" aria-pressed="false">节点内 TP</button>
+        <div class="modes" id="modes" role="group" aria-label="并行方式">
+          <button id="dp"><i data-lucide="columns-3"></i>数据并行 DP</button>
+          <button id="tp"><i data-lucide="rows-3"></i>张量并行 TP</button>
+        </div>
+        <div id="monitorControls" hidden>
+          <span id="live"></span><time id="clock"></time><button id="pause" class="icon"></button>
+        </div>
+      </div>
+      <div class="desk">
+        <section class="panel" id="space">
+          <div id="view">
+            <div class="row boardTitle">
+              <h2>GPU 矩阵</h2>
+              <span>8 个节点 × 8 张 H100</span>
+              <select id="layer" aria-label="指标"></select>
             </div>
-            <span id="fabric"></span>
+            <div class="axes"><span></span><span>节点内编号 · Local Rank</span></div>
+            <div id="matrix" aria-label="64 张 GPU，格内数字为全局 Rank"></div>
+            <div class="row key">
+              <div id="legend"></div>
+              <span>格内数字为全局 Rank</span>
+            </div>
+            <div id="ring">
+              <div class="row">
+                <h2>环内传输顺序</h2>
+                <span id="fabric"></span>
+              </div>
+              <div id="chain">
+                <svg id="links" aria-hidden="true"></svg>
+                <div id="members" role="group" aria-label="按环内顺序选择 GPU"></div>
+              </div>
+            </div>
           </div>
-          <div class="totals" id="totals">
-            <div><label>平均利用率</label><strong id="avg"></strong></div>
-            <div><label>已用显存</label><strong id="mem"></strong></div>
-            <div><label>GPU 总功耗</label><strong id="power"></strong></div>
+          <div id="totals" hidden>
+            <div>平均利用率<strong id="avg"></strong></div>
+            <div>已用显存<strong id="mem"></strong></div>
+            <div>总功耗<strong id="power"></strong></div>
           </div>
-        </div>
-        <div id="inventory" hidden>
-          <div class="filters">
-            <label class="dropdown"
-              ><select id="filter" aria-label="节点筛选"></select
-              ><i data-lucide="chevron-down"></i
-            ></label>
-            <label class="dropdown"
-              ><select id="stateFilter" aria-label="状态筛选"></select
-              ><i data-lucide="chevron-down"></i
-            ></label>
-            <span id="count"></span>
+          <div id="inventory" hidden>
+            <div class="filters">
+              <label class="dropdown"
+                ><select id="filter" aria-label="节点筛选"></select
+                ><i data-lucide="chevron-down"></i
+              ></label>
+              <label class="dropdown"
+                ><select id="stateFilter" aria-label="状态筛选"></select
+                ><i data-lucide="chevron-down"></i
+              ></label>
+              <span id="count"></span>
+            </div>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>设备</th>
+                    <th>节点</th>
+                    <th>状态</th>
+                    <th>利用率</th>
+                    <th>显存</th>
+                    <th>温度</th>
+                    <th>功耗</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <div id="empty" hidden>当前没有符合条件的 GPU</div>
+            </div>
           </div>
-          <div class="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>设备</th>
-                  <th>节点</th>
-                  <th>状态</th>
-                  <th>利用率</th>
-                  <th>显存</th>
-                  <th>温度</th>
-                  <th>功耗</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-            <div id="empty" hidden>当前没有符合条件的 GPU</div>
-          </div>
-        </div>
-      </section>
-      <aside>
-        <div class="sideHead">
-          <i data-lucide="cpu"></i>
-          <h2>GPU 详情</h2>
-          <button class="icon" id="prev" title="上一张 GPU" aria-label="上一张 GPU">
-            <i data-lucide="chevron-left"></i>
-          </button>
-          <button class="icon" id="next" title="下一张 GPU" aria-label="下一张 GPU">
-            <i data-lucide="chevron-right"></i>
-          </button>
-        </div>
-        <div class="sideBody">
-          <section class="identity">
+        </section>
+        <aside class="panel">
+          <div class="row identity">
             <div class="row">
-              <h3 id="device"></h3>
-              <span id="status"></span>
+              <h2 id="device"></h2>
+              <span id="node"></span><span id="slot"></span>
             </div>
-            <p>NVIDIA H100 <em>·</em> 80 GB HBM3</p>
-            <div class="addresses"><span id="node"></span><span id="slot"></span></div>
-          </section>
-          <section id="communication" hidden>
-            <div class="row">
-              <h4>Ring All-Reduce</h4>
-              <span class="smallNote" id="payload"></span>
+            <div class="row arrows">
+              <button class="icon" id="prev" aria-label="上一张 GPU">
+                <i data-lucide="chevron-left"></i></button
+              ><button class="icon" id="next" aria-label="下一张 GPU">
+                <i data-lucide="chevron-right"></i>
+              </button>
             </div>
-            <div class="row stage"><strong id="phase"></strong><span id="stepLabel"></span></div>
-            <div id="steps" role="group" aria-label="跳转到通信步骤"></div>
-            <div class="stepActions">
-              <button id="backStep" aria-label="上一步" title="上一步">
+          </div>
+          <section id="communication">
+            <div class="row stage">
+              <h2>Ring All-Reduce</h2>
+              <span id="stepLabel"></span>
+            </div>
+            <div class="phases">
+              <span>归约分散 <small>Reduce-Scatter</small></span
+              ><span>全收集 <small>All-Gather</small></span>
+            </div>
+            <div id="steps" role="group" aria-label="选择步骤"></div>
+            <div class="row player">
+              <button id="flowPause"></button>
+              <button class="icon" id="backStep" title="上一步" aria-label="上一步">
                 <i data-lucide="skip-back"></i>
               </button>
-              <button id="flowPause" aria-label="暂停演示"></button>
-              <button id="nextStep" aria-label="下一步" title="下一步">
+              <button class="icon" id="nextStep" title="下一步" aria-label="下一步">
                 <i data-lucide="skip-forward"></i>
               </button>
-              <button id="restart" title="从头演示" aria-label="从头演示">
+              <button class="icon" id="restart" title="从头演示" aria-label="从头演示">
                 <i data-lucide="rotate-ccw"></i>
               </button>
+              <select id="speed" aria-label="演示速度">
+                <option value=".5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+                <option value="5">5×</option>
+                <option value="10">10×</option>
+              </select>
             </div>
-            <div class="flowRow receive">
-              <span>接收自</span>
-              <button id="rx"></button>
-              <div id="rxBlock"></div>
+            <div class="row stage">
+              <h2>本步收发</h2>
+              <span>每卡 256 MiB ÷ 8 块</span>
             </div>
-            <div class="flowRow send">
-              <span>发送至</span>
-              <button id="tx"></button>
-              <div id="txBlock"></div>
+            <div class="transport">
+              <div class="transfer receive">
+                <span>接收自</span><button id="rx"></button>
+                <div class="line"><i></i></div>
+                <span id="rxBlock"></span>
+              </div>
+              <div class="transfer send">
+                <span>发送至</span><button id="tx"></button>
+                <div class="line"><i></i></div>
+                <span id="txBlock"></span>
+              </div>
             </div>
-            <p id="action"></p>
-            <button id="follow"><i data-lucide="route"></i><span></span></button>
-            <h4 class="ringTitle">环内顺序 <small>8 张 GPU</small></h4>
-            <div id="members" role="group" aria-label="按环内顺序选择 GPU"></div>
-            <p class="hint">每步同时收发一个分块。连线表示逻辑传输，动画已放慢。</p>
-            <button class="switchView" id="inspect">
-              查看设备状态 <i data-lucide="chevron-right"></i>
+            <button id="follow">
+              <i data-lucide="route"></i><span></span><i data-lucide="arrow-right"></i>
             </button>
+            <div class="example">
+              <div class="row">
+                <h2 id="phase"></h2>
+                <span id="block"></span>
+              </div>
+              <div id="math"></div>
+              <p id="action"></p>
+              <small>每块取一个元素，8 张卡的初值按环内顺序为 1 到 8。</small>
+            </div>
           </section>
-          <section id="monitor" class="stats">
-            <button class="switchView" id="connect"><i data-lucide="route"></i> 查看通信路径</button>
+          <section id="monitor" hidden>
+            <div class="row monitorTitle">
+              <h2>设备指标</h2>
+              <span id="status"></span>
+            </div>
+
             <div class="row">
               <span><i data-lucide="activity"></i>GPU 利用率</span><strong id="util"></strong>
             </div>
@@ -183,20 +182,20 @@
               >
                 <defs>
                   <linearGradient id="fill" x2="0" y2="1">
-                    <stop stop-color="#25dcba" stop-opacity=".32" />
-                    <stop offset="1" stop-color="#25dcba" stop-opacity=".01" />
+                    <stop stop-color="#5459dd" stop-opacity=".32" />
+                    <stop offset="1" stop-color="#5459dd" stop-opacity=".01" />
                   </linearGradient>
                 </defs>
                 <path
                   d="M0 1 H300 M0 45 H300 M0 89 H300"
-                  stroke="#283541"
+                  stroke="#d3daeb"
                   stroke-dasharray="3 4"
                   fill="none"
                 />
                 <path id="area" fill="url(#fill)" />
                 <path
                   id="line"
-                  stroke="#2ee5b6"
+                  stroke="#5459dd"
                   stroke-width="2"
                   vector-effect="non-scaling-stroke"
                   fill="none"
@@ -220,37 +219,36 @@
               <dd id="rank"></dd>
             </dl>
           </section>
-        </div>
-      </aside>
+          <button id="connect"><i data-lucide="route"></i> 查看通信路径</button>
+        </aside>
+      </div>
     </main>
     <dialog>
       <div class="row">
-        <h2>操作说明</h2>
-        <button id="close" class="icon" aria-label="关闭"><i data-lucide="x"></i></button>
+        <h2>如何读懂这次通信</h2>
+        <button class="icon" id="close" aria-label="关闭"><i data-lucide="x"></i></button>
       </div>
-      <dl>
-        <dt>选择 GPU</dt>
-        <dd>单击芯片或设备列表中的行</dd>
-        <dt>切换 GPU</dt>
-        <dd>左右方向键或详情栏箭头</dd>
-        <dt>旋转视角</dt>
-        <dd>左键拖动或单指滑动</dd>
-        <dt>移动场景</dt>
-        <dd>右键拖动或双指平移</dd>
-        <dt>缩放</dt>
-        <dd>滚轮或双指捏合</dd>
-        <dt>暂停 / 继续</dt>
-        <dd>空格键</dd>
-      </dl>
+      <h3>先选一张卡，再看它所在的组</h3>
       <p>
-        本原型模拟 8 个节点，每个节点部署 8 张 H100。GPU 编号与全局 Rank 一致，从 00 到
-        63。每个节点内使用 8 路张量并行，节点间使用 8 路数据并行。
+        每行是一台服务器，每列是相同的节点内编号。点选 GPU 10，它在第 2 台服务器的第 3 列，节点内编号为
+        2。切换 DP 和 TP 时，选中的 GPU 保持不变。
       </p>
       <p>
-        通信路径图层独立循环演示 8 卡 Ring
-        All-Reduce。蓝色从上游接收，橙色向下游发送。点分步条可暂停，点「跟随」会跳到下一步的接收卡，继续追踪同一个分块。切换回设备状态可查看原来的负载模拟。
+        <b>数据并行 DP</b> 沿列分组。不同副本处理不同数据，同一列的卡持有相同的参数分片，需要同步梯度。
       </p>
-      <p>所有指标均为演示数据，不连接真实硬件，也不执行模型训练。</p>
+      <p>
+        <b>张量并行 TP</b> 沿行分组。同一台服务器的 8
+        张卡协作计算同一层。这里演示行并行线性层如何汇总部分输出。
+      </p>
+      <h3>沿环追踪一个分块</h3>
+      <p>
+        每步从上游收一块，同时向下游发另一块。前 7 步将收到的分块与本地对应分块相加，后 7
+        步转发完整结果。点步号可暂停，点「跟随」可在下一张卡继续查看同一分块。
+      </p>
+      <p>
+        方向键选择
+        GPU，空格键控制播放。环内顺序是教学示例，动画速度不代表链路带宽。设备指标是独立模拟数据。
+      </p>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

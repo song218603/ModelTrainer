@@ -2,10 +2,9 @@ export type Parallel = 'DP' | 'TP'
 export const stepSeconds = 2
 export const stepCount = 14
 export const blockMiB = 32
-export const tones = { receive: '#54bdff', send: '#ffb458', self: '#dcfff7', member: '#3ac8b2' }
 export type Transfer = ReturnType<typeof transfer>
 
-// Traverse the physical rows in a loop to keep logical links legible.
+// Keep the same example ring order when switching between lab views.
 // DP peers share a local rank. TP peers share a node.
 export function transfer(id: number, parallel: Parallel, step: number) {
   const group =
@@ -35,4 +34,16 @@ export function role(t: Transfer, id: number) {
   if (id === t.next) return 'send'
   if (t.group.includes(id)) return 'member'
   return 'outside'
+}
+
+// Follow one scalar at a fixed offset in every block. The eight inputs
+// are 1..8 in ring order, independent of the global GPU numbers.
+export function reductionExample(t: Transfer) {
+  const local = t.rank + 1
+  const count = t.reducing ? t.step + 1 : 8
+  let incoming = 0
+  for (let distance = 1; distance <= count; distance++) {
+    incoming += ((t.rank - distance + 8) % 8) + 1
+  }
+  return { local, incoming, result: t.reducing ? incoming + local : incoming, count }
 }
