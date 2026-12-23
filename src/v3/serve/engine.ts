@@ -1,6 +1,7 @@
 import { route, series } from '../../deepseek/moe.ts'
 import type { Session } from './batch/missions.ts'
 import type { Chat } from './chat/missions.ts'
+import type { Session as PDSession } from './pd/settings.ts'
 import type { Experiment } from './spec/settings.ts'
 import type { State, Parameters } from '../engine.ts'
 import { features, frequency, policy } from '../post/model.ts'
@@ -17,6 +18,7 @@ export type Service = {
   batch?: Session
   chat?: Chat
   spec?: Experiment
+  pd?: PDSession
 }
 export const createService = (): Service => ({ cluster: reference(), online: false, cursor: 0 })
 export function factors(text: string) {

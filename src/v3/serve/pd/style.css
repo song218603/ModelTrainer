@@ -1,0 +1,238 @@
+.pdGrid,
+.pdRack,
+.pdPath,
+.pdTimes,
+.pdLinks,
+.pdUtil {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.pdGrid {
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.pdGrid section,
+.pdScore,
+.pdTrace {
+  min-width: 0;
+}
+.pdTrace h2 span,
+.pdGoals .hit,
+.pdWire b {
+  color: #78f3d0;
+}
+.pdGoals,
+.pdSteps,
+.pdPages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.pdGoals span,
+.pdNote {
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: #0b192b;
+  color: #cce1fb;
+}
+#v3 .pdTrace .pdNote {
+  margin: 0;
+  border-left: 3px solid #64daba;
+  background: #12303d;
+}
+#v3 .pdSteps button {
+  flex: 1;
+  white-space: nowrap;
+  min-height: 32px;
+  padding: 5px 8px;
+}
+.pdPath {
+  grid-template-columns: 1fr 1.5fr 1fr;
+  text-align: center;
+  align-items: center;
+  gap: 0;
+  margin-bottom: 18px;
+}
+.pdPath article,
+.pdWire {
+  display: grid;
+  gap: 8px;
+  padding: 15px 4px;
+  min-width: 0;
+  justify-items: center;
+  font: 13px var(--mono);
+}
+.pdPath article {
+  border: 1px solid #358d84;
+  border-radius: 9px;
+  background: linear-gradient(140deg, #124b4c, #0a2436);
+  color: #7affdc;
+}
+.pdPath article:last-child {
+  border-color: #577bb9;
+  background: linear-gradient(140deg, #233f72, #0e2543);
+  color: #aed3ff;
+}
+.pdPath article b {
+  font: 700 28px var(--mono);
+}
+.pdWire {
+  padding-inline: 0;
+}
+.pdPipe {
+  height: 12px;
+  border-radius: 2px;
+  background: #263d57;
+  position: relative;
+  width: 100%;
+}
+.pdPipe i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(115deg, #75ecce 0 9px, #38a990 9px 13px);
+}
+.pdPipe:after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  border: 10px solid transparent;
+  border-left-color: #7cf7dc;
+  border-right: 0;
+}
+#v3 .pdPages button {
+  font: 13px var(--mono);
+  flex: 1;
+  min-width: 28px;
+  padding: 5px 3px;
+  min-height: 33px;
+}
+#v3 .pdPages .done {
+  background: #165249;
+  color: #97ffdb;
+}
+#v3 .pdPages .partial {
+  background: #6a5029;
+  color: #ffe1a1;
+}
+#v3 .pdGrid .chosen {
+  border-color: #83ffe2;
+  outline: 1px solid #83ffe2;
+}
+.pdRack,
+.pdLinks {
+  grid-template-columns: repeat(auto-fit, minmax(102px, 1fr));
+  gap: 6px;
+}
+#v3 .pdRack button,
+.pdLinks div,
+.pdTimes div,
+.pdUtil div {
+  position: relative;
+  overflow: hidden;
+  padding: 9px 4px 12px;
+  border-radius: 6px;
+  text-align: center;
+  border: 1px solid #304767;
+  background: #0c1c30;
+  font: 13px var(--mono);
+  color: #cfdef4;
+}
+#v3 .pdRack button:disabled {
+  opacity: 0.68;
+}
+#v3 .pdRack button:hover:enabled {
+  background: #1f4164;
+}
+.pdFleet em {
+  font-style: normal;
+  color: #ffc27a;
+}
+.pdRack i,
+.pdLinks i,
+.pdTimes i,
+.pdUtil i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: #5cdbba;
+}
+.pdLinks i,
+.pdTimes div:nth-child(3) i,
+.pdTimes div:nth-child(4) i,
+.pdUtil div:nth-child(2) i {
+  background: #ffc478;
+}
+.pdRack:last-of-type i,
+.pdTimes div:nth-child(n + 5) i,
+.pdUtil div:nth-child(3) i {
+  background: #80adff;
+}
+.pdTimes,
+.pdUtil {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pdTimes b {
+  display: block;
+  margin-top: 6px;
+  color: #c7eaff;
+}
+.pdFleet summary,
+.pdScore summary {
+  color: #8bead8;
+  cursor: pointer;
+  margin-top: 12px;
+}
+@media (max-width: 1030px) {
+  .pdGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  #v3 .pdSetup .dsRow label {
+    width: calc(50% - 4px);
+    flex: 0 0 calc(50% - 4px);
+    min-width: 0;
+  }
+  #v3 .pdSetup .dsRow select {
+    width: 100%;
+    max-width: none;
+  }
+  #v3 .pdSetup .dsRow label:last-of-type {
+    flex-grow: 1;
+  }
+  .pdPath {
+    grid-template-columns: 1fr 1.25fr 1fr;
+  }
+  .pdPath article b {
+    font-size: 21px;
+  }
+  #v3 .pdPath small,
+  .pdPath strong,
+  .pdWire b,
+  .pdTimes b,
+  .pdUtil div {
+    font-size: 11px;
+  }
+  .pdPath article {
+    padding: 12px 3px;
+  }
+  .pdTimes,
+  .pdUtil {
+    gap: 4px;
+  }
+  #v3 .pdSteps button {
+    flex: 1 0 28%;
+    font-size: 12px;
+  }
+  .pdSteps {
+    gap: 4px;
+  }
+  .pdRack,
+  .pdLinks {
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  }
+}

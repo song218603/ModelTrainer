@@ -12,6 +12,8 @@ import './batch/style.css'
 import { initialChat } from './chat/missions.ts'
 import { conversations } from './chat/workspace.ts'
 import { initialExperiment } from './spec/settings.ts'
+import { initialPD } from './pd/settings.ts'
+import { dispatch } from './pd/workspace.ts'
 import { speculation } from './spec/workspace.ts'
 
 export function deployment(job: Job, save: () => void) {
@@ -23,7 +25,9 @@ export function deployment(job: Job, save: () => void) {
   let chat = s.chat?.open ? conversations(s.cluster, model, s.chat, save) : undefined
   const current = () => ({ text: s.request?.text, plan: s.batch?.plan })
   let spec = s.spec?.open ? speculation(s.cluster, model, s.spec, current, save) : undefined
-  const panel = () => (s.spec?.open ? spec : s.chat?.open ? chat : s.batch?.open ? lab : undefined)
+  let pd = s.pd?.open ? dispatch(s.cluster, model, s.pd, save) : undefined
+  const panel = () =>
+    s.pd?.open ? pd : s.spec?.open ? spec : s.chat?.open ? chat : s.batch?.open ? lab : undefined
   const multi = () => !!panel()
   const focus = initialFocus()
   let trace: Trace | undefined
@@ -64,6 +68,7 @@ export function deployment(job: Job, save: () => void) {
     return true
   }
   function configure(key: string, n: number) {
+    if (key.startsWith('p-')) return pd?.change(key.slice(2), n)
     if (key.startsWith('s-')) return spec?.change(key.slice(2), n)
     if (key.startsWith('c-')) return chat?.change(key.slice(2), n)
     if (key.startsWith('b-')) return lab?.change(key.slice(2), n)
@@ -80,7 +85,18 @@ export function deployment(job: Job, save: () => void) {
     }
   }
   function click(action: string, n: number) {
-    if (['multi', 'single', 'chat', 'spec', 'withspec'].includes(action)) {
+    if (['multi', 'single', 'chat', 'spec', 'withspec', 'pd', 'withpd'].includes(action)) {
+      const usePD = action === 'pd' || action === 'withpd'
+      if (usePD && (!pd || action === 'withpd')) {
+        if (action === 'withpd')
+          s.pd = {
+            ...initialPD(s.cluster, 0, s.batch?.plan),
+            wins: s.pd?.wins ?? [false, false, false, false],
+          }
+        s.pd ??= initialPD(s.cluster)
+        pd = dispatch(s.cluster, model, s.pd, save)
+      }
+      if (s.pd) s.pd.open = usePD
       const useSpec = action === 'spec' || action === 'withspec'
       if (useSpec && !spec) {
         s.spec ??= initialExperiment()
@@ -118,8 +134,13 @@ export function deployment(job: Job, save: () => void) {
         break
       case 'deploy':
         s.online = ready(s.cluster)
+        if (s.pd) s.pd = { ...initialPD(s.cluster), open: false, wins: s.pd.wins }
         break
       case 'config':
+        if (s.pd) {
+          s.pd = { ...initialPD(s.cluster), open: false, wins: s.pd.wins }
+          pd = undefined
+        }
         if (s.spec) {
           s.spec.open = false
           s.spec.step = 0
@@ -165,7 +186,7 @@ export function deployment(job: Job, save: () => void) {
   const finished = () => panel()?.finished() ?? (!trace || s.cursor >= trace.frames.length - 1)
   function render(body: HTMLElement, playing: boolean) {
     const tabs = s.online
-      ? `<div class="vLine btTabs"><div class="dsRow">${button('sv-single', '单请求追踪', !multi())}${button('sv-multi', '多用户并发 · 调度关卡', !!s.batch?.open)}${button('sv-chat', '多轮对话 · 前缀缓存', !!s.chat?.open)}${button('sv-spec', 'MTP · 投机解码', !!s.spec?.open)}</div>${multi() ? button('sv-config', '调整部署') : ''}</div>`
+      ? `<div class="vLine btTabs"><div class="dsRow">${button('sv-single', '单请求追踪', !multi())}${button('sv-multi', '多用户并发 · 调度关卡', !!s.batch?.open)}${button('sv-chat', '多轮对话 · 前缀缓存', !!s.chat?.open)}${button('sv-spec', 'MTP · 投机解码', !!s.spec?.open)}${button('sv-pd', 'P/D 分离调度', !!s.pd?.open)}</div>${multi() ? button('sv-config', '调整部署') : ''}</div>`
       : ''
     body.innerHTML = tabs + (panel()?.view(playing) ?? serviceView(s, trace, focus, playing, alternate))
     const list = body.querySelector('.ccMessages')
@@ -182,6 +203,6 @@ export function deployment(job: Job, save: () => void) {
     render,
     seek: (n: number) => (multi() ? panel()!.seek(n) : seek(n)),
 
-    delay: () => (s.spec?.open ? 980 : multi() ? 280 : 1350),
+    delay: () => (s.pd?.open ? 1250 : s.spec?.open ? 980 : multi() ? 280 : 1350),
   }
 }

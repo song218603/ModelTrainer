@@ -4,6 +4,7 @@ import { readSaved, save } from '../shared/storage.ts'
 import { type Service, validService } from './serve/engine.ts'
 import { validSession } from './serve/batch/missions.ts'
 import { validChat } from './serve/chat/missions.ts'
+import { validPD } from './serve/pd/settings.ts'
 import { validExperiment } from './serve/spec/settings.ts'
 import { type Post, validPost, complete } from './post/progress.ts'
 
@@ -117,6 +118,15 @@ export function restore() {
       else if (s.spec!.open) {
         if (s.chat) s.chat.open = false
         if (s.batch) s.batch.open = false
+      }
+    }
+    if (j?.service?.pd) {
+      const s = j.service
+      if (!validPD(s.pd!, s.cluster) || (!s.online && s.pd!.open)) s.pd = undefined
+      else if (s.pd!.open) {
+        if (s.chat) s.chat.open = false
+        if (s.batch) s.batch.open = false
+        if (s.spec) s.spec.open = false
       }
     }
     return data
