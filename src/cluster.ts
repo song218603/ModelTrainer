@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { makePaths } from './paths'
+import { role, tones, type Transfer } from './ring'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { layerColor, nodeName, gpuName, type Sample, statusNames } from './simulation'
 
@@ -80,6 +82,9 @@ export function makeScene(canvas: HTMLCanvasElement, onSelect: (id: number) => v
   let data: Sample[] = [],
     dirty = true
   const anchors = Array.from({ length: 64 }, (_, i) => position(i))
+  const paths = makePaths(document.getElementById('arcs') as HTMLCanvasElement, anchors, camera)
+  let flow: Transfer | undefined
+  let progress = 0
   const tag = document.createElement('span')
   document.getElementById('tags')!.append(tag)
   const tip = document.getElementById('tip')!
@@ -364,7 +369,9 @@ export function makeScene(canvas: HTMLCanvasElement, onSelect: (id: number) => v
     camera.updateProjectionMatrix()
     dirty = true
   }
+  let focusedNode: number | undefined
   function reset(top = false) {
+    focusedNode = undefined
     angle = top ? 0 : 0.31
     elevation = top ? 1.569 : canvas.clientWidth < 620 ? 0.96 : 0.57
     controls.target.set(0, 0.59, 0)
@@ -391,24 +398,63 @@ export function makeScene(canvas: HTMLCanvasElement, onSelect: (id: number) => v
     camera.updateProjectionMatrix()
     dirty = true
   }
+  function frameNode(id: number) {
+    const first = id - (id % 8)
+    focusedNode = first / 8
+    const center = anchors[first].clone().lerp(anchors[first + 7], 0.5)
+    center.y = 0.78
+    controls.target.copy(center)
+    camera.position.set(0.15, 0.89, 0.94).normalize().multiplyScalar(55).add(center)
+    camera.zoom =
+      (Math.min((w * 0.84) / 8.85, ((h - (w < 620 ? 155 : 193)) * 0.86) / 6) *
+        (camera.right - camera.left)) /
+      w
+    camera.zoom = T.MathUtils.clamp(camera.zoom, 1, 3.2)
+    camera.updateProjectionMatrix()
+    controls.update()
+    unhover()
+  }
   function draw() {
     requestAnimationFrame(draw)
     if (!dirty || !w || !h) return
     dirty = false
     renderer.render(scene, camera)
+    paths.project(flow, w, h)
+    paths.draw(progress)
     const p = anchors[selected].clone().project(camera)
     const x = ((p.x + 1) * w) / 2,
       y = ((1 - p.y) * h) / 2
-    tag.hidden = x < 0 || x > w || y < 0 || y > h
+    tag.hidden = !!flow || x < 0 || x > w || y < 0 || y > h
     tag.style.left = Math.max(34, Math.min(w - 34, x)) + 'px'
     tag.style.top = Math.max(32, y - 9 - (h / (camera.top - camera.bottom)) * camera.zoom * 0.58) + 'px'
     if (over >= 0 && data[over])
-      tip.textContent =
-        gpuName(over) + ' · ' + statusNames[data[over].status] + ' ' + data[over].util + '%'
+      tip.textContent = flow
+        ? gpuName(over) +
+          ' · ' +
+          {
+            self: '已选中',
+            receive: '接收自此卡',
+            send: '发送至此卡',
+            member: '同组 GPU',
+            outside: '切换通信组',
+          }[role(flow, over)]
+        : gpuName(over) + ' · ' + statusNames[data[over].status] + ' ' + data[over].util + '%'
   }
   draw()
-  function update(samples: Sample[], id: number, kind: number) {
-    if (selected !== id) {
+  function update(samples: Sample[], id: number, kind: number, communication?: Transfer) {
+    const previousFlow = flow
+    const enteringTP = communication?.parallel === 'TP' && flow?.parallel !== 'TP'
+    flow = communication
+    if (focusedNode !== undefined && flow?.parallel !== 'TP') reset()
+    if (
+      flow?.parallel === 'TP' &&
+      (enteringTP || (focusedNode !== undefined && focusedNode !== Math.floor(id / 8)))
+    ) {
+      if (canvas.clientWidth) {
+        reset()
+        frameNode(id)
+      }
+    } else if (selected !== id) {
       const p = anchors[id].clone().project(camera)
       if (Math.abs(p.x) > 0.92 || Math.abs(p.y) > 0.89) {
         const delta = anchors[id].clone().sub(controls.target)
@@ -418,13 +464,23 @@ export function makeScene(canvas: HTMLCanvasElement, onSelect: (id: number) => v
         controls.update()
       }
     }
+    // Make room for rank badges without hiding the other chips' markings.
+    if (previousFlow?.group[0] !== flow?.group[0] || previousFlow?.parallel !== flow?.parallel) {
+      for (const index of previousFlow?.group ?? []) {
+        const p = anchors[index]
+        print.setMatrixAt(index, matrix.makeRotationX(-Math.PI / 2).setPosition(p.x, 1.18, p.z))
+      }
+      for (const index of flow?.group ?? []) print.setMatrixAt(index, matrix.makeScale(0, 0, 0))
+      print.instanceMatrix.needsUpdate = true
+    }
     data = samples
     selected = id
     tag.textContent = gpuName(id)
     focus.position.copy(anchors[id])
     focus.position.y = 1.21
     for (const s of samples) {
-      const c = new T.Color(layerColor(s, kind))
+      const r = flow ? role(flow, s.id) : null
+      const c = new T.Color(!r ? layerColor(s, kind) : r === 'outside' ? '#355065' : tones[r])
       borders.setColorAt(s.id, c)
       glow.setColorAt(s.id, c)
       dies.setColorAt(s.id, c.clone().multiplyScalar(0.66))
@@ -432,5 +488,9 @@ export function makeScene(canvas: HTMLCanvasElement, onSelect: (id: number) => v
     for (const m of [dies, borders, glow]) m.instanceColor!.needsUpdate = true
     dirty = true
   }
-  return { update, reset, zoom }
+  function animate(fraction: number) {
+    progress = fraction
+    if (flow && w && h && !dirty) paths.draw(progress)
+  }
+  return { update, reset, zoom, animate, frameNode }
 }

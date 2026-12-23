@@ -37,6 +37,7 @@
       <section id="space">
         <div id="view">
           <canvas id="world" aria-label="64 卡集群，可点击 GPU；也可以在设备列表中选择"></canvas>
+          <canvas id="arcs" aria-hidden="true" hidden></canvas>
           <div id="tags"></div>
           <div id="tip" hidden></div>
           <label class="dropdown layer"
@@ -67,7 +68,14 @@
         <div class="overview">
           <h1>H100 训练集群</h1>
           <span>8 个节点 <em>/</em> 64 张 GPU</span>
-          <div class="totals">
+          <div class="modes" id="modes" hidden>
+            <div role="group" aria-label="通信范围">
+              <button id="dp" aria-pressed="true">跨节点 DP</button>
+              <button id="tp" aria-pressed="false">节点内 TP</button>
+            </div>
+            <span id="fabric"></span>
+          </div>
+          <div class="totals" id="totals">
             <div><label>平均利用率</label><strong id="avg"></strong></div>
             <div><label>已用显存</label><strong id="mem"></strong></div>
             <div><label>GPU 总功耗</label><strong id="power"></strong></div>
@@ -124,7 +132,46 @@
             <p>NVIDIA H100 <em>·</em> 80 GB HBM3</p>
             <div class="addresses"><span id="node"></span><span id="slot"></span></div>
           </section>
-          <section class="stats">
+          <section id="communication" hidden>
+            <div class="row">
+              <h4>Ring All-Reduce</h4>
+              <span class="smallNote" id="payload"></span>
+            </div>
+            <div class="row stage"><strong id="phase"></strong><span id="stepLabel"></span></div>
+            <div id="steps" role="group" aria-label="跳转到通信步骤"></div>
+            <div class="stepActions">
+              <button id="backStep" aria-label="上一步" title="上一步">
+                <i data-lucide="skip-back"></i>
+              </button>
+              <button id="flowPause" aria-label="暂停演示"></button>
+              <button id="nextStep" aria-label="下一步" title="下一步">
+                <i data-lucide="skip-forward"></i>
+              </button>
+              <button id="restart" title="从头演示" aria-label="从头演示">
+                <i data-lucide="rotate-ccw"></i>
+              </button>
+            </div>
+            <div class="flowRow receive">
+              <span>接收自</span>
+              <button id="rx"></button>
+              <div id="rxBlock"></div>
+            </div>
+            <div class="flowRow send">
+              <span>发送至</span>
+              <button id="tx"></button>
+              <div id="txBlock"></div>
+            </div>
+            <p id="action"></p>
+            <button id="follow"><i data-lucide="route"></i><span></span></button>
+            <h4 class="ringTitle">环内顺序 <small>8 张 GPU</small></h4>
+            <div id="members" role="group" aria-label="按环内顺序选择 GPU"></div>
+            <p class="hint">每步同时收发一个分块。连线表示逻辑传输，动画已放慢。</p>
+            <button class="switchView" id="inspect">
+              查看设备状态 <i data-lucide="chevron-right"></i>
+            </button>
+          </section>
+          <section id="monitor" class="stats">
+            <button class="switchView" id="connect"><i data-lucide="route"></i> 查看通信路径</button>
             <div class="row">
               <span><i data-lucide="activity"></i>GPU 利用率</span><strong id="util"></strong>
             </div>
@@ -160,7 +207,7 @@
             </div>
             <div id="gauges"></div>
           </section>
-          <section class="tasks">
+          <section class="tasks" id="tasks">
             <h4>训练任务</h4>
             <dl>
               <dt>模型</dt>
@@ -198,6 +245,10 @@
       <p>
         本原型模拟 8 个节点，每个节点部署 8 张 H100。GPU 编号与全局 Rank 一致，从 00 到
         63。每个节点内使用 8 路张量并行，节点间使用 8 路数据并行。
+      </p>
+      <p>
+        通信路径图层独立循环演示 8 卡 Ring
+        All-Reduce。蓝色从上游接收，橙色向下游发送。点分步条可暂停，点「跟随」会跳到下一步的接收卡，继续追踪同一个分块。切换回设备状态可查看原来的负载模拟。
       </p>
       <p>所有指标均为演示数据，不连接真实硬件，也不执行模型训练。</p>
     </dialog>
