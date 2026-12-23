@@ -3,6 +3,7 @@ import { type Config, validConfig, issues, peak } from './plan.ts'
 import { readSaved, save } from '../shared/storage.ts'
 import { type Service, validService } from './serve/engine.ts'
 import { validSession } from './serve/batch/missions.ts'
+import { validChat } from './serve/chat/missions.ts'
 import { type Post, validPost, complete } from './post/progress.ts'
 
 export function createJob() {
@@ -100,6 +101,15 @@ export function restore() {
       ((!j.service.online && j.service.batch.open) || !validSession(j.service.batch))
     )
       j.service.batch = undefined
+    if (j?.service?.chat) {
+      try {
+        if (!validChat(j.service.chat) || (!j.service.online && j.service.chat.open))
+          j.service.chat = undefined
+        else if (j.service.chat.open && j.service.batch) j.service.batch.open = false
+      } catch {
+        j.service.chat = undefined
+      }
+    }
     return data
   } catch {
     return null

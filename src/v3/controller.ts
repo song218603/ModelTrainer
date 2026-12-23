@@ -61,6 +61,11 @@ export function startV3(sources: Sources) {
 <p>固定批次等待整个批次结束才选下一批。连续批处理（Continuous Batching）每轮重新选人，按到达顺序入批。共用池先给每个可运行的 Decode 请求一个 token，再用剩余预算分块处理提示词。分离部署单独计算 Prefill、交接和 Decode 的耗时，取最长者作为同步轮时长。</p>
 <p>分页注意力（PagedAttention）把逻辑上连续的 KV 放进可分散的物理块，最后一页常有空位。点请求看页表，点彩色块反查请求。每个位置按 70,272 字节计，页表读取用合成标量演示。交接先复制再归还源页。页池为最早占页的请求预留完成空间，其余请求必要时等待。每池配额是本次压测划出的逻辑空间，独立于单请求长度上限。</p>
 <p>P95 表示将样本从小到大排列后第 95 百分位的值。首字延迟含排队，字间隔描述输出时的停顿，总延迟到最后一个输出为止。每秒输出 token 数越高，服务整体吞吐越高。播放速度不影响指标。请求长度由固定种子和最终策略生成，不运行真实文本生成、并行内核或线上服务。关卡目标随当前集群校准。</p>
+<h3>⑧ 多轮对话与前缀缓存</h3>
+<p>在已部署的服务中打开「多轮对话 · 前缀缓存」。点「到共享」，查看各用户的逻辑页怎样指向同一个物理块。分离部署下再单步一次，切换到 Decode 池。点「本轮结束」，完整页变成黄色，引用计数降为零。选择「清空 KV，保留记录」，再跑下一轮，对比重算量。</p>
+<p>Prefix Caching 从第一个 token 开始逐页匹配完整前缀。只有稳定的公共系统页可以跨用户共享，私有历史页还要匹配用户。未满的尾页不会共享。缓存命中减少 Prefill，仍须生成各自的回答。Prefill 与 Decode 物理池独立，交接会跳过目标池命中的页。</p>
+<p>对话记录保存在当前浏览器。输入窗口不足时，保留系统指令和新问题，移出最早的一整轮问答。显存紧张时，优先复用空闲块，再淘汰最久未用的零引用页。淘汰不删除原文，后续仍可重算。每个在场请求预留足够的增长空间。用精确 token 序列模拟前缀索引，每个字符和角色标记各算一个 token。</p>
+<p>预设对话有四轮。手动模式用代号、乘法与追问测试历史，上限 32 条消息。代号回答由保留的消息决定，乘法模板复用最终策略概率。这里只演示缓存和上下文管理。对照组使用相同输入窗口与对话脚本，基于同一调度器估算延迟。</p>
 <p>每 GPU 假设有效 420 TFLOP/s、IB 40 GB/s，H800 / H100 机内 250 / 450 GB/s。按去重后的 FP8 分发和 BF16 合并估算跨机载荷，样本峰均比超出 1 的部分按 25% 计入专家计算，配对最多隐藏互补工作量的 80%。均为教学假设，时间与 Loss 不用于预测真实训练效果。</p>
 <p><a href="https://arxiv.org/html/2412.19437v1" target="_blank" rel="noopener">V3 技术报告 ↗</a>　<a href="https://github.com/deepseek-ai/DualPipe" target="_blank" rel="noopener">DualPipe 实现 ↗</a></p></dialog>`
   drawBase(el('vSky') as HTMLCanvasElement)
@@ -212,10 +217,12 @@ export function startV3(sources: Sources) {
   }
   root.addEventListener('submit', (e) => {
     const form = e.target as HTMLFormElement
-    if (form.id !== 'svForm' || !service) return
+    if (!['svForm', 'ccForm'].includes(form.id) || !service) return
     e.preventDefault()
     pause()
     if (service.submit(form)) render()
+    else if (form.id === 'ccForm')
+      el('ccError').textContent = '请使用下方示例中的句式，代号限 1–8 个字。'
     else {
       el('svError').textContent =
         '请输入两个 1–3 位正整数相乘的问题，例如 8 × 8 或 8 台机器每台 8 张卡。'

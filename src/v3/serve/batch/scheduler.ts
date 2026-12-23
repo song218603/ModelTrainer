@@ -127,14 +127,20 @@ export class Scheduler {
   ttft: number[] = []
   itl: number[] = []
   latency: number[] = []
-  constructor(c: Cluster, plan: Plan, model: Model) {
+  constructor(
+    c: Cluster,
+    plan: Plan,
+    model: Model,
+    workload?: { tasks: Task[]; pre: Pages; dec: Pages },
+  ) {
     this.c = c
     if (plan.quota > allowed(c)) throw Error('KV quota exceeds available memory')
     this.plan = { ...plan }
-    this.tasks = traffic(plan, model)
+    this.tasks = workload?.tasks ?? traffic(plan, model)
     const max = plan.mix === 1 ? 48 : 448
-    this.pre = new Pages(plan.quota, plan.size, c.split ? max - (plan.mix === 1 ? 16 : 64) : max)
-    this.dec = c.split ? new Pages(plan.quota, plan.size, max) : this.pre
+    this.pre =
+      workload?.pre ?? new Pages(plan.quota, plan.size, c.split ? max - (plan.mix === 1 ? 16 : 64) : max)
+    this.dec = workload?.dec ?? (c.split ? new Pages(plan.quota, plan.size, max) : this.pre)
     this.arrive()
   }
   get finished() {
@@ -204,26 +210,28 @@ export class Scheduler {
     }
     for (const r of this.active) {
       if (r.phase !== 'move') continue
+      const reused = dec.match(r.id)
       if (!dec.grow(r.id, r.prompt, pre)) {
         block(r)
         continue
       }
       f.moves.push(r.id)
-      f.transfer += r.prompt * kvBytes
+      f.transfer += (r.prompt - reused) * kvBytes
     }
     let left = plan.budget - (c.split ? 0 : f.decodes.length)
     if (!this.active.length && this.admitted === this.cohortEnd)
       this.cohortEnd = Math.min(this.arrived, this.admitted + plan.slots)
     const prefill = (r: Task) => {
-      const n = Math.min(r.prompt - r.read, left)
+      const prefix = r.read || pre.match(r.id)
+      const n = Math.min(r.prompt - prefix, left)
       if (n === 0) return false
-      if (!pre.grow(r.id, r.read + n)) {
+      if (!pre.grow(r.id, prefix + n)) {
         block(r)
         return false
       }
       if (r.start < 0) r.start = this.clock
       r.phase = 'prefill'
-      r.read += n
+      r.read = prefix + n
       f.tokens += n
       left -= n
       f.prefills.push(r.id)
@@ -264,6 +272,7 @@ export class Scheduler {
       : overhead(p.weights) + preCost + decodeCost
     if (!f.tokens && !n && !f.moves.length) throw Error('No progress in scheduler')
     this.clock += f.ms
+    for (const p of this.pools) p.publish()
     this.waste += this.pools.reduce((v, p) => v + p.waste, 0)
     for (const id of f.moves) {
       pre.release(id)

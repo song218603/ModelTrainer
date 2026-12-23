@@ -9,6 +9,8 @@ import { button } from '../setup-view.ts'
 import { initialSession } from './batch/missions.ts'
 import { laboratory } from './batch/workspace.ts'
 import './batch/style.css'
+import { initialChat } from './chat/missions.ts'
+import { conversations } from './chat/workspace.ts'
 
 export function deployment(job: Job, save: () => void) {
   const post = job.post
@@ -16,7 +18,9 @@ export function deployment(job: Job, save: () => void) {
   const model = loadModel(job.checkpoint, post.stages[3].net, post.stages[1].settings.scale)
   const s = (job.service ??= createService())
   let lab = s.online && s.batch ? laboratory(s.cluster, model, s.batch, save) : undefined
-  const multi = () => !!s.batch?.open
+  let chat = s.chat?.open ? conversations(s.cluster, model, s.chat, save) : undefined
+  const panel = () => (s.chat?.open ? chat : s.batch?.open ? lab : undefined)
+  const multi = () => !!panel()
   const focus = initialFocus()
   let trace: Trace | undefined
   let alternate: Trace | undefined
@@ -38,6 +42,7 @@ export function deployment(job: Job, save: () => void) {
   }
   restore()
   function submit(form: HTMLFormElement) {
+    if (form.id === 'ccForm') return chat?.submit(form) ?? false
     const text = form.querySelector<HTMLInputElement>('#svPrompt')!.value.trim()
     if (!factors(text)) {
       return false
@@ -55,6 +60,7 @@ export function deployment(job: Job, save: () => void) {
     return true
   }
   function configure(key: string, n: number) {
+    if (key.startsWith('c-')) return chat?.change(key.slice(2), n)
     if (key.startsWith('b-')) return lab?.change(key.slice(2), n)
     if (key === 'layer') {
       focus.layer = n
@@ -69,7 +75,12 @@ export function deployment(job: Job, save: () => void) {
     }
   }
   function click(action: string, n: number) {
-    if (action === 'multi' || action === 'single') {
+    if (action === 'multi' || action === 'single' || action === 'chat') {
+      if (!chat && action === 'chat') {
+        s.chat ??= initialChat()
+        chat = conversations(s.cluster, model, s.chat, save)
+      }
+      if (s.chat) s.chat.open = action === 'chat'
       if (!lab && action === 'multi') {
         s.batch ??= initialSession()
         lab = laboratory(s.cluster, model, s.batch, save)
@@ -78,7 +89,7 @@ export function deployment(job: Job, save: () => void) {
       save()
       return
     }
-    if (multi() && lab && action !== 'config') return lab.click(action, n)
+    if (multi() && action !== 'config') return panel()!.click(action, n)
     switch (action) {
       case 'compare':
         if (s.request && finished())
@@ -94,6 +105,11 @@ export function deployment(job: Job, save: () => void) {
         s.online = ready(s.cluster)
         break
       case 'config':
+        if (s.chat) {
+          s.chat.open = false
+          s.chat.step = 0
+          chat = undefined
+        }
         if (s.batch) s.batch = { ...initialSession(), open: false, wins: s.batch.wins }
         lab = undefined
         trace = undefined
@@ -126,14 +142,14 @@ export function deployment(job: Job, save: () => void) {
     }
     save()
   }
-  const finished = () =>
-    multi() && lab ? lab.finished() : !trace || s.cursor >= trace.frames.length - 1
+  const finished = () => panel()?.finished() ?? (!trace || s.cursor >= trace.frames.length - 1)
   function render(body: HTMLElement, playing: boolean) {
     const tabs = s.online
-      ? `<div class="vLine btTabs"><div class="dsRow">${button('sv-single', '单请求追踪', !multi())}${button('sv-multi', '多用户并发 · 调度关卡', multi())}</div>${multi() ? button('sv-config', '调整部署') : ''}</div>`
+      ? `<div class="vLine btTabs"><div class="dsRow">${button('sv-single', '单请求追踪', !multi())}${button('sv-multi', '多用户并发 · 调度关卡', !!s.batch?.open)}${button('sv-chat', '多轮对话 · 前缀缓存', !!s.chat?.open)}</div>${multi() ? button('sv-config', '调整部署') : ''}</div>`
       : ''
-    body.innerHTML =
-      tabs + (multi() && lab ? lab.view(playing) : serviceView(s, trace, focus, playing, alternate))
+    body.innerHTML = tabs + (panel()?.view(playing) ?? serviceView(s, trace, focus, playing, alternate))
+    const list = body.querySelector('.ccMessages')
+    if (list) list.scrollTop = list.scrollHeight
     body
       .querySelectorAll<HTMLInputElement>('#svForm input,#svForm select,#svForm button')
       .forEach((el) => (el.disabled = playing))
@@ -144,7 +160,7 @@ export function deployment(job: Job, save: () => void) {
     click,
     finished,
     render,
-    seek: (n: number) => (multi() && lab ? lab.seek(n) : seek(n)),
+    seek: (n: number) => (multi() ? panel()!.seek(n) : seek(n)),
     multi,
   }
 }

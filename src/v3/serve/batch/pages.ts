@@ -17,6 +17,11 @@ export class Pages {
     this.added = []
     this.freed = []
   }
+  // Ordinary pressure tests have no prefix reuse. Chat pools override both hooks.
+  match(_id: number) {
+    return 0
+  }
+  publish() {}
   constructor(tokens: number, size: number, maxLength: number) {
     this.size = size
     this.data = new Float32Array(tokens)
