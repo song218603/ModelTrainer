@@ -1,6 +1,16 @@
 import './style.css'
+import './lab.css'
+import { startLab } from './lab'
 import {
   createIcons,
+  RadioTower,
+  BookOpen,
+  Flag,
+  SlidersHorizontal,
+  Cpu,
+  Info,
+  History,
+  Lightbulb,
   Workflow,
   Rows3,
   Columns3,
@@ -29,6 +39,14 @@ import { type Parallel, transfer, blockMiB, stepCount, stepSeconds, reductionExa
 const $ = (id: string) => document.getElementById(id)!
 const select = (id: string) => $(id) as HTMLSelectElement
 const icons = {
+  RadioTower,
+  BookOpen,
+  Flag,
+  SlidersHorizontal,
+  Cpu,
+  Info,
+  History,
+  Lightbulb,
   Workflow,
   Rows3,
   Columns3,
@@ -72,14 +90,14 @@ $('gauges').innerHTML = gauges
   )
   .join('')
 createIcons({ icons })
-const dialog = document.querySelector('dialog')!
+const dialog = document.querySelector<HTMLDialogElement>('#ringHelp')!
 const table = document.querySelector('tbody')!
 
 let selected = 10,
   seconds = 0,
   paused = false,
   layer = 0
-let view: 'sceneTab' | 'metricsTab' | 'listTab' = 'sceneTab'
+let view: 'labTab' | 'sceneTab' | 'metricsTab' | 'listTab' = 'labTab'
 const replay = () => view === 'sceneTab'
 const matrix = createMatrix(choose)
 let parallel: Parallel = 'DP'
@@ -188,6 +206,8 @@ function updateFlow() {
   matrix.animate(progress())
 }
 function syncControls() {
+  $('lab').hidden = view !== 'labTab'
+  $('legacy').hidden = view === 'labTab'
   const active = replay(),
     list = view === 'listTab'
   for (const id of ['communication', 'modes', 'ring']) $(id).hidden = !active
@@ -197,7 +217,7 @@ function syncControls() {
   $('inventory').hidden = !list
   $('title').textContent = active ? '多卡并行通信' : list ? '设备列表' : '设备状态'
   if (!active) $('summary').textContent = '模拟负载 · 64 张 H100 · 每卡 80 GB 显存'
-  for (const id of ['sceneTab', 'listTab', 'metricsTab'])
+  for (const id of ['labTab', 'sceneTab', 'listTab', 'metricsTab'])
     $(id).setAttribute('aria-pressed', String(view === id))
   $('live').textContent = paused ? '已暂停' : '模拟中'
   const icon = '<i data-lucide="' + (paused ? 'play' : 'pause') + '"></i>'
@@ -252,6 +272,7 @@ function refresh() {
         (layer === 3 ? '#986e0b,#ff5748' : '#0b3f98,#3ef0a6') +
         ')"></i>' +
         ['', '100%', '80 GB', '80°C'][layer]
+  if (view === 'labTab') return
   if (view === 'listTab') refreshTable()
   else matrix.render(samples, selected, layer)
 }
@@ -317,14 +338,25 @@ $('layer').onchange = () => {
   refresh()
 }
 $('filter').onchange = $('stateFilter').onchange = refreshTable
-for (const tab of ['sceneTab', 'metricsTab', 'listTab'] as const) $(tab).onclick = () => mode(tab)
+for (const tab of ['labTab', 'sceneTab', 'metricsTab', 'listTab'] as const)
+  $(tab).onclick = () => mode(tab)
 $('prev').onclick = () => browse(-1)
 $('next').onclick = () => browse(1)
 $('pause').onclick = togglePause
-$('help').onclick = () => dialog.showModal()
+const lab = startLab(() => mode('sceneTab'))
+$('help').onclick = () => (view === 'labTab' ? lab.guide() : dialog.showModal())
 $('close').onclick = () => dialog.close()
 document.addEventListener('keydown', (e) => {
-  if (dialog.open || e.target instanceof HTMLSelectElement || e.altKey || e.metaKey || e.ctrlKey) return
+  if (
+    view === 'labTab' ||
+    document.querySelector('dialog[open]') ||
+    dialog.open ||
+    e.target instanceof HTMLSelectElement ||
+    e.altKey ||
+    e.metaKey ||
+    e.ctrlKey
+  )
+    return
   const offset = ({ ArrowRight: 1, ArrowLeft: -1, ArrowUp: -8, ArrowDown: 8 } as Record<string, number>)[
     e.key
   ]
@@ -348,7 +380,7 @@ function tick(now: number) {
   const elapsed = Math.min(0.25, Math.max(0, (now - last) / 1000))
   last = now
   requestAnimationFrame(tick)
-  if (paused || document.hidden || dialog.open) return
+  if (view === 'labTab' || paused || document.hidden || dialog.open) return
   const delta = elapsed * (replay() ? Number(select('speed').value) : 1)
   if (replay()) {
     const before = step(),

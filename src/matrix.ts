@@ -136,7 +136,7 @@ export function createMatrix(choose: (id: number) => void) {
       b.setAttribute('aria-pressed', String(id === selected))
       b.className = role(t, id)
       b.onclick = () => choose(id)
-      const color = id === t.id ? '#d57116' : id === t.previous ? '#1775d7' : '#939abc'
+      const color = id === t.id ? '#f5b45b' : id === t.previous ? '#67bcff' : '#939abc'
       const { route, arrow, packet } = edges[i]
       route.setAttribute('stroke', color)
       arrow.setAttribute('stroke', color)

@@ -4,12 +4,12 @@
     'Microsoft YaHei UI',
     system-ui,
     sans-serif;
-  color: #1b243b;
-  background: #f6f7fb;
-  --border: #dfe4ee;
-  --soft: #65738d;
-  --ink: #4d4dcf;
-  --primary: #5456d7;
+  color: #edf4ff;
+  background: #090f19;
+  --border: #29374b;
+  --soft: #9bacc3;
+  --ink: #53e5c2;
+  --primary: #43deb7;
   --pad: clamp(18px, 1.85vw, 30px);
   font-variant-numeric: tabular-nums;
 }
@@ -61,11 +61,11 @@ button {
     border-color 0.12s;
 }
 button:hover {
-  background: #eff1fc;
+  background: #213348;
 }
 button:focus-visible,
 select:focus-visible {
-  outline: 3px solid #a1a6fc;
+  outline: 3px solid #53e5c2;
   outline-offset: 2px;
 }
 select,
@@ -81,7 +81,7 @@ select {
 }
 .icon {
   width: 34px;
-  color: #536077;
+  color: #a2b5cc;
   flex: none;
 }
 svg.lucide {
@@ -96,7 +96,7 @@ svg.lucide {
 }
 header {
   border-bottom: 1px solid var(--border);
-  background: white;
+  background: #1d3545;
 }
 .top {
   height: 64px;
@@ -130,7 +130,7 @@ nav button:hover {
 }
 #help {
   margin-left: auto;
-  color: #566480;
+  color: #baccdf;
   font-size: 13px;
   padding: 7px;
 }
@@ -159,17 +159,17 @@ h2 {
 .modes {
   padding: 4px;
   border-radius: 10px;
-  background: #e9ebf4;
+  background: #132035;
   gap: 4px;
   flex: none;
 }
 .modes button {
   padding: 8px 18px;
   font-weight: 550;
-  color: #657089;
+  color: #a6b6cd;
 }
 .modes [aria-pressed='true'] {
-  background: white;
+  background: #1d3545;
   color: var(--ink);
   box-shadow: 0 1px 4px #1824531a;
 }
@@ -182,7 +182,7 @@ h2 {
 }
 .panel {
   min-width: 0;
-  background: white;
+  background: #1d3545;
   border-radius: 15px;
   border: 1px solid var(--border);
   padding: var(--pad);
@@ -244,30 +244,30 @@ small {
   color: var(--ink);
 }
 .self {
-  --bg: #5456d7;
-  --text: white;
-  --edge: #474acc;
+  --bg: #43deb7;
+  --text: #092a27;
+  --edge: #62f4d1;
 }
 .member {
-  --bg: #ededff;
-  --text: #4749b9;
-  --edge: #c5c7fc;
+  --bg: #163736;
+  --text: #78e6d0;
+  --edge: #286963;
 }
 .send {
-  --bg: #fff2e5;
-  --text: #a44a0b;
-  --edge: #f4a357;
+  --bg: #412e22;
+  --text: #ffbd7b;
+  --edge: #cf873e;
 }
 .receive {
-  --bg: #e4f3ff;
-  --text: #0b62ad;
-  --edge: #70b9f4;
+  --bg: #153454;
+  --text: #93cfff;
+  --edge: #529de7;
 }
 #matrix button,
 #members button {
-  border: 1px solid var(--edge, #e2e7f0);
-  background: var(--bg, #f6f8fc);
-  color: var(--text, #53617a);
+  border: 1px solid var(--edge, #34435a);
+  background: var(--bg, #1c293c);
+  color: var(--text, #c1cee1);
   height: clamp(36px, 4.5vh, 53px);
   font:
     550 16px/1.1 'Cascadia Mono',
@@ -278,7 +278,7 @@ small {
 }
 #matrix button:hover,
 #members button:hover {
-  border-color: #6666eb;
+  border-color: #63ecc0;
   box-shadow: 0 0 0 2px #7474e333;
 }
 #matrix button:not(.outside),
@@ -293,7 +293,7 @@ small {
 #legend {
   gap: 16px;
   font-size: 12px;
-  color: #56617b;
+  color: #adbed2;
 }
 #legend span {
   display: flex;
@@ -401,8 +401,8 @@ small {
     550 12px/1 'Segoe UI',
     sans-serif;
   height: 30px;
-  color: #596782;
-  background: #f0f2f7;
+  color: #b7c7e2;
+  background: #1f3149;
   border-radius: 5px;
   flex: 1;
 }
@@ -410,13 +410,13 @@ small {
   margin-right: 7px;
 }
 #steps button.done {
-  background: #e3e4ff;
-  color: #474ab9;
+  background: #174144;
+  color: #74efd2;
 }
 #steps button[aria-current='step'],
 #flowPause {
   background: var(--primary);
-  color: white;
+  color: #082721;
 }
 #steps button:hover {
   box-shadow: 0 0 0 1px var(--ink);
@@ -432,7 +432,7 @@ small {
   font-weight: 550;
 }
 #flowPause:hover {
-  background: #3d41bf;
+  background: #6bf0c7;
 }
 #speed {
   margin-left: auto;
@@ -459,7 +459,7 @@ small {
   box-shadow: inset 0 0 0 1px var(--edge);
 }
 .transfer span:last-child {
-  color: #4b5870;
+  color: #cddbec;
 }
 .line {
   height: 2px;
@@ -495,18 +495,18 @@ small {
 #connect {
   width: 100%;
   padding: 10px;
-  border: 1px solid #d8d8fa;
-  background: #f7f7ff;
+  border: 1px solid #315565;
+  background: #153337;
   color: var(--ink);
   font-weight: 580;
   font-size: 13px;
 }
 #follow:hover,
 #connect:hover {
-  background: #ebecff;
+  background: #22494d;
 }
 .example {
-  background: #f6f7fc;
+  background: #0e1829;
   border-radius: 10px;
   padding: 16px 18px;
   margin-top: 20px;
@@ -527,7 +527,7 @@ small {
   font-weight: 630;
 }
 #math div:first-child b {
-  color: #0b69b4;
+  color: #83bfff;
 }
 #math div:last-child b {
   color: var(--ink);
@@ -542,7 +542,7 @@ small {
 }
 #action {
   font-size: 13px;
-  color: #313d55;
+  color: #d4e2f5;
   line-height: 1.65;
 }
 .example > small {
@@ -571,7 +571,7 @@ small {
 }
 #totals strong {
   display: block;
-  color: #263553;
+  color: #f2f7ff;
   font-size: 19px;
 }
 strong small {
@@ -608,19 +608,19 @@ td,
 th {
   padding: 11px 9px;
   border-bottom: 1px solid var(--border);
-  color: #42516e;
+  color: #c2d1e7;
 }
 th {
   position: sticky;
   top: 0;
-  background: #f3f5fa;
+  background: #19283c;
 }
 tbody tr {
   cursor: pointer;
 }
 tbody tr:hover,
 .selected {
-  background: #eeeefe;
+  background: #203e4a;
 }
 td button {
   font-weight: 600;
@@ -662,7 +662,7 @@ td b,
 }
 .track {
   height: 5px;
-  background: #eef1f6;
+  background: #2b4159;
   border-radius: 6px;
   margin-top: 8px;
   overflow: hidden;
@@ -704,7 +704,7 @@ dialog p {
   margin-top: 10px;
   line-height: 1.75;
   font-size: 14px;
-  color: #46536b;
+  color: #bad0e2;
 }
 @media (max-height: 865px) and (min-width: 981px) {
   :root {

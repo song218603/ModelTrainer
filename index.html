@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ModelTrainer · 多卡并行训练</title>
+    <title>ModelTrainer · 大模型训练基地</title>
     <link rel="icon" href="/logo.svg" />
   </head>
   <body>
@@ -11,14 +11,126 @@
       <div class="wrap top">
         <div class="brand"><img src="/logo.svg" alt="" width="26" height="26" />ModelTrainer</div>
         <nav aria-label="视图">
-          <button id="sceneTab"><i data-lucide="workflow"></i>通信演示</button>
+          <button id="labTab" aria-pressed="true"><i data-lucide="radio-tower"></i>训练基地</button>
+          <button id="sceneTab"><i data-lucide="workflow"></i>通信实验</button>
           <button id="metricsTab"><i data-lucide="activity"></i>设备状态</button>
           <button id="listTab"><i data-lucide="list"></i>设备列表</button>
         </nav>
-        <button id="help" aria-label="学习指南"><i data-lucide="circle-help"></i>学习指南</button>
+        <button id="help" aria-label="学习指南"><i data-lucide="book-open"></i>训练手册</button>
       </div>
     </header>
-    <main class="wrap">
+
+    <main class="wrap" id="lab">
+      <section class="landscape">
+        <canvas id="campus" aria-hidden="true"></canvas>
+        <div class="brief">
+          <div class="row">
+            <button id="pickMission">
+              <i data-lucide="flag"></i><span id="chapter"></span><i data-lucide="chevron-down"></i>
+            </button>
+            <span id="badge"></span><button id="onCall">排查慢卡 ↗</button>
+          </div>
+          <h1 id="missionTitle"></h1>
+          <p id="goal"></p>
+        </div>
+      </section>
+      <div class="labGrid">
+        <section class="card setup">
+          <div class="bar">
+            <h2><i data-lucide="sliders-horizontal"></i>训练配置</h2>
+            <button id="restore"><i data-lucide="rotate-ccw"></i>重置</button>
+          </div>
+          <div class="setupBody">
+            <div class="hardware">
+              <div class="chip"><i data-lucide="cpu"></i></div>
+              <div><b id="modelTitle"></b><small id="modelInfo"></small></div>
+              <button id="modelDetails" aria-label="查看模型信息"><i data-lucide="info"></i></button>
+            </div>
+            <div id="fields"></div>
+            <div id="advanced" hidden></div>
+            <button class="minor" id="more" aria-expanded="false">
+              高级设置 <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="derived">
+              <div><small>数据并行 DP</small><strong id="dpValue"></strong></div>
+              <div><small>每副本微批数</small><strong id="mValue"></strong></div>
+              <button id="explain" aria-label="如何计算并行度"><i data-lucide="circle-help"></i></button>
+            </div>
+            <button id="trial"><i data-lucide="play"></i><span>试跑 100 步</span></button>
+          </div>
+        </section>
+        <div class="labRight">
+          <section class="card trace">
+            <div class="bar">
+              <h2><i data-lucide="activity"></i>训练监控</h2>
+              <span id="runState"></span
+              ><button id="history"><i data-lucide="history"></i>实验记录</button>
+            </div>
+            <div class="metrics">
+              <button data-detail="speed">
+                <small>训练吞吐量</small><strong id="throughput"></strong>
+              </button>
+              <button data-detail="time"><small>单步耗时</small><strong id="stepTime"></strong></button>
+              <button data-detail="bubble">
+                <small>流水线空闲率</small><strong id="idle"></strong>
+              </button>
+              <button data-detail="memory">
+                <small>峰值显存 / 卡</small><strong id="vram"></strong>
+              </button>
+            </div>
+            <div class="speedRow">
+              <div class="row"><b id="ratio"></b><span id="target"></span></div>
+              <div class="meter">
+                <div id="level"></div>
+                <i id="baseMark"></i>
+              </div>
+            </div>
+            <div class="chartBox">
+              <div class="row chartHead">
+                <h3>流水线时间线 <small>1F1B</small></h3>
+                <div class="keys">
+                  <span>前向</span><span>反向</span><span>通信</span><span>空闲</span>
+                </div>
+                <button id="chartHelp" aria-label="时间线说明"><i data-lucide="circle-help"></i></button>
+              </div>
+              <div id="traceBox">
+                <canvas
+                  id="timeline"
+                  aria-label="每个流水线阶段的执行时间，可点选色块查看微批"
+                  tabindex="0"
+                ></canvas>
+                <div id="scrub"></div>
+                <div id="blocked" hidden></div>
+              </div>
+              <div class="row traceBottom">
+                <span id="readout"></span
+                ><button id="cost">耗时分解 <i data-lucide="chevron-right"></i></button>
+              </div>
+            </div>
+          </section>
+          <div class="coach card">
+            <div class="avatar"><img src="/mentor.svg" alt="" /></div>
+            <div class="coachText">
+              <div class="row">
+                <h3 id="coachTitle">值班工程师</h3>
+                <button id="hint"><i data-lucide="lightbulb"></i>提示</button>
+              </div>
+              <p id="advice" aria-live="polite"></p>
+              <button hidden id="nextMission"></button>
+              <button id="longRun" hidden>长训演练 · 故障恢复 →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <dialog id="manual">
+      <div class="row">
+        <h2 id="topic"></h2>
+        <button class="icon" id="dismiss" aria-label="关闭"><i data-lucide="x"></i></button>
+      </div>
+      <div id="manualBody"></div>
+    </dialog>
+    <main id="legacy" class="wrap" hidden>
       <div class="heading">
         <div>
           <h1 id="title">多卡并行通信</h1>
@@ -223,7 +335,7 @@
         </aside>
       </div>
     </main>
-    <dialog>
+    <dialog id="ringHelp">
       <div class="row">
         <h2>如何读懂这次通信</h2>
         <button class="icon" id="close" aria-label="关闭"><i data-lucide="x"></i></button>
