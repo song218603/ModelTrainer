@@ -1,4 +1,5 @@
 import { route, series } from '../../deepseek/moe.ts'
+import type { Session } from './batch/missions.ts'
 import type { State, Parameters } from '../engine.ts'
 import { features, frequency, policy } from '../post/model.ts'
 import { exchange, kvBytes, linkTime, options, pool, ready, reference, type Cluster } from './cluster.ts'
@@ -6,7 +7,13 @@ import { exchange, kvBytes, linkTime, options, pool, ready, reference, type Clus
 export const defaultPrompt = '8 台机器，每台 8 张卡，请按格式输出总卡数。'
 export const requestOptions = { limit: [3, 8, 16], temp: [0, 1, 2] }
 export type Request = { text: string; limit: number; temp: number; seed: number }
-export type Service = { cluster: Cluster; online: boolean; request?: Request; cursor: number }
+export type Service = {
+  cluster: Cluster
+  online: boolean
+  request?: Request
+  cursor: number
+  batch?: Session
+}
 export const createService = (): Service => ({ cluster: reference(), online: false, cursor: 0 })
 export function factors(text: string) {
   const match = text.match(

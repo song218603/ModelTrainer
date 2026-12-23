@@ -2,6 +2,7 @@ import { initial, simulate, target, type Row, type State } from './engine.ts'
 import { type Config, validConfig, issues, peak } from './plan.ts'
 import { readSaved, save } from '../shared/storage.ts'
 import { type Service, validService } from './serve/engine.ts'
+import { validSession } from './serve/batch/missions.ts'
 import { type Post, validPost, complete } from './post/progress.ts'
 
 export function createJob() {
@@ -94,6 +95,11 @@ export function restore() {
       }
     }
     if (j?.service && (!j.post || !complete(j.post) || !validService(j.service))) j.service = undefined
+    if (
+      j?.service?.batch &&
+      ((!j.service.online && j.service.batch.open) || !validSession(j.service.batch))
+    )
+      j.service.batch = undefined
     return data
   } catch {
     return null

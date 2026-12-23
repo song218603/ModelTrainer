@@ -56,6 +56,11 @@ export function startV3(sources: Sources) {
 <h3>⑥ 推理部署</h3><p>跑完 GRPO 后，打开「推理部署」。在分离方案中，每台 8 张卡，Prefill 用 4 台，Decode 用 40 台。先部署，再发送默认问题。单步执行，观察首个 token 何时出现。点选缓存位置，再换到 L03 查看专家分发和合并。切换到 16 卡共用集群，观察哪一步消失。</p>
 <p>规模参考报告 §3.4。分离时 EP32 每卡增加一个热门专家副本，EP320 分为 256 个专家、32 个副本与 32 个共享专家。副本选择、注意力源卡及其他规模的布局均为教学设定。跨机收发按 BF16 激活 7,168 维估算。显存按 671B 参数分摊，压缩 KV 按每个 TP 成员预留完整一份，交接只传一份。</p>
 <p>默认题沿用最终策略的四个候选，其他乘法题由模板替换数字。逐字符按前缀筛选候选，按概率求和，再用缓存、路由和残差计算得到的标量微调 logits。仅作教学，不具备开放问答能力。延迟取计算和读显存时间较大者，再加通信，按每卡有效 420 TFLOP/s、2.5 TB/s 和单请求活跃 37B 参数近似。忽略并发、排队与通信重叠。</p>
+<h3>⑦ 多用户并发</h3>
+<p>部署完成后切换到「多用户并发 · 调度关卡」。先发 128 条请求，点「到下次完成」，再点「单步」。看完成的请求怎样释放 KV、队列里的新请求怎样补位。跑完本场后可对比同一流量的两种调度。</p>
+<p>固定批次等待整个批次结束才选下一批。连续批处理（Continuous Batching）每轮重新选人，按到达顺序入批。共用池先给每个可运行的 Decode 请求一个 token，再用剩余预算分块处理提示词。分离部署单独计算 Prefill、交接和 Decode 的耗时，取最长者作为同步轮时长。</p>
+<p>分页注意力（PagedAttention）把逻辑上连续的 KV 放进可分散的物理块，最后一页常有空位。点请求看页表，点彩色块反查请求。每个位置按 70,272 字节计，页表读取用合成标量演示。交接先复制再归还源页。页池为最早占页的请求预留完成空间，其余请求必要时等待。每池配额是本次压测划出的逻辑空间，独立于单请求长度上限。</p>
+<p>P95 表示将样本从小到大排列后第 95 百分位的值。首字延迟含排队，字间隔描述输出时的停顿，总延迟到最后一个输出为止。每秒输出 token 数越高，服务整体吞吐越高。播放速度不影响指标。请求长度由固定种子和最终策略生成，不运行真实文本生成、并行内核或线上服务。关卡目标随当前集群校准。</p>
 <p>每 GPU 假设有效 420 TFLOP/s、IB 40 GB/s，H800 / H100 机内 250 / 450 GB/s。按去重后的 FP8 分发和 BF16 合并估算跨机载荷，样本峰均比超出 1 的部分按 25% 计入专家计算，配对最多隐藏互补工作量的 80%。均为教学假设，时间与 Loss 不用于预测真实训练效果。</p>
 <p><a href="https://arxiv.org/html/2412.19437v1" target="_blank" rel="noopener">V3 技术报告 ↗</a>　<a href="https://github.com/deepseek-ai/DualPipe" target="_blank" rel="noopener">DualPipe 实现 ↗</a></p></dialog>`
   drawBase(el('vSky') as HTMLCanvasElement)
@@ -77,7 +82,7 @@ export function startV3(sources: Sources) {
     service.click('step', 0)
     if (service.finished()) pause()
     render()
-    if (timer) timer = window.setTimeout(serviceLoop, 1350)
+    if (timer) timer = window.setTimeout(serviceLoop, service.multi() ? 280 : 1350)
   }
   function postLoop() {
     if (!timer || !post) return
