@@ -27,7 +27,7 @@ function controls(session: Session, goal: Targets, hint: boolean) {
  <div class="dsRow">
  ${field('users', '请求数') + field('mix', '请求负载', ['长短混合', '短问答', '长文集中']) + field('interval', '到达间隔', ['同时到达', '2 ms', '10 ms', '40 ms'])}
  ${field('continuous', '批处理', ['固定批次', '连续入批']) + field('slots', '并发上限') + field('budget', '每轮 token 预算')}
- ${field('quota', '每池 KV 配额 · token') + field('size', '每页 token') + button('sv-breset', '重置本场') + (!lesson ? button('sv-withspec', '用这批流量测试投机解码 →') + button('sv-withpd', '追踪这批请求的 P/D 调度 →') : '')}
+ ${field('quota', '每池 KV 配额 · token') + field('size', '每页 token') + button('sv-breset', '重置本场') + (!lesson ? button('sv-withspec', '用这批流量测试投机解码 →') + button('sv-withpd', '追踪这批请求的 P/D 调度 →') + button('sv-withexperts', '追踪这批请求的专家负载 →') : '')}
  </div><small>${lesson ? `${p.users} 条请求同时到达 · 并发上限 ${p.slots} · 每池 ${num(p.quota)} token · ${p.continuous ? '连续入批' : '固定批次'} · 页长 ${p.size} · 预算 ${p.budget}。` : ''}调整调度参数会从头重放相同请求。沿用部署和最终策略，模拟合成流量。</small></section>`
 }
 function score(s: Scheduler, goal: Targets, other?: Metrics) {

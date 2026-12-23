@@ -110,6 +110,8 @@ const p95 = (xs: number[]) =>
 // A synchronous iteration. Split pools run their work concurrently, then synchronize.
 export class Scheduler {
   verification?: Verification
+  // Optional MoE dispatch, expert compute and combine on the selected stage.
+  expertCost?: (frame: Step) => { pre: number; dec: number }
   c: Cluster
   plan: Plan
   tasks: Task[]
@@ -266,11 +268,13 @@ export class Scheduler {
     const p = pool(c, false),
       d = pool(c, true)
     const overhead = (gb: number) => Math.min(gb, 37 * c.bytes) / 2.5 + 0.35 + 0.122 * Math.log2(c.tp)
-    const preCost = f.tokens * (0.18 / c.tp + 0.015) * (1 + f.tokens / 4096)
+    const extra = this.expertCost?.(f)
+    const preCost = (extra?.pre ?? 0) + f.tokens * (0.18 / c.tp + 0.015) * (1 + f.tokens / 4096)
     const decodeCost =
       n * (0.035 + (0.028 * 50) / c.ib) +
       (history * kvBytes) / 2.5e9 +
-      (verify?.extraCost(overhead(d.weights), c.ib) ?? 0)
+      (verify?.extraCost(overhead(d.weights), c.ib) ?? 0) +
+      (extra?.dec ?? 0)
     const moveCost = f.transfer ? 0.008 + f.transfer / (c.ib * 1e6) : 0
     f.ms = c.split
       ? Math.max(

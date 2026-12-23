@@ -1,0 +1,203 @@
+.exMint {
+  color: #7aedd2;
+}
+.exGold {
+  color: #ffcb79;
+}
+.exRed {
+  color: #ff9187;
+}
+.exWindows,
+.exRow,
+.exBars,
+.exPaths,
+.exMatrix {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.exWindows {
+  margin: 12px 0 8px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#v3 .exWindows button {
+  justify-items: stretch;
+  justify-content: stretch;
+  grid-template-columns: 1fr;
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  font: 15px var(--mono);
+  padding: 10px 12px;
+  background: #0d1c31;
+}
+#v3 .exWindows .current,
+#v3 .exBars .current {
+  border-color: #5af0c6;
+  background: #11353b;
+}
+.exWindows i,
+.exBars i {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: #5bdabb;
+}
+.exWindows i:first-of-type {
+  background: #f9bb65;
+}
+.exWall,
+.exChanges {
+  max-height: 360px;
+  overflow-y: auto;
+  scrollbar-color: #49718a #0f1c2c;
+  padding: 3px;
+  margin: 10px 0;
+}
+.exRow {
+  grid-template-columns: 28px repeat(8, minmax(0, 1fr));
+  margin: 4px 0;
+  gap: 4px;
+  align-items: center;
+}
+#v3 .exRow button {
+  display: grid;
+  gap: 3px;
+  border: 1px solid transparent;
+  padding: 6px 1px;
+  border-radius: 5px;
+  font: 14px var(--mono);
+  color: #fff;
+}
+#v3 .exRow small {
+  font: 12px var(--mono);
+  color: #d2dfef;
+}
+#v3 .exRow .hosting {
+  border-color: #71ffda;
+}
+#v3 .exRow .picked,
+#v3 .exRow button:hover {
+  outline: 2px solid white;
+}
+.exChips,
+.exChanges {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+#v3 .exChips button,
+.exChanges small {
+  padding: 6px 8px;
+  min-height: 30px;
+  font: 13px var(--mono);
+}
+.exChanges {
+  max-height: 114px;
+  padding: 0;
+}
+.exChanges small {
+  background: #142a43;
+}
+.exBars,
+.exPaths {
+  margin: 12px 0;
+}
+#v3 .exBars button,
+#v3 .exPaths button {
+  display: grid;
+  grid-template-columns: 50px 1fr 65px 52px;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  background: #0d1c31;
+  font: 13px var(--mono);
+  padding: 7px 10px;
+}
+#v3 .exBars button:hover,
+#v3 .exPaths button:hover {
+  background: #1b3857;
+}
+.exBars span {
+  background: #24394e;
+  border-radius: 3px;
+}
+.exBars i {
+  background: #fdba6c;
+  height: 8px;
+}
+#v3 .exPaths button {
+  grid-template-columns: 48px 60px 1fr 66px;
+}
+.exPaths span {
+  color: #87ecd8;
+}
+.exMatrix {
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 2px;
+  width: min(100%, 410px);
+  margin: auto;
+  aspect-ratio: 1.55;
+}
+.exMatrix span {
+  display: grid;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+  overflow: hidden;
+  background: #12333e;
+  font: 13px var(--mono);
+}
+.exMatrix span.active {
+  outline: 2px solid #ffca6d;
+  outline-offset: -1px;
+}
+#v3 .exPaths .current {
+  border-color: #67ebc8;
+}
+.exMatrix span:hover {
+  outline: 1px solid white;
+}
+.exScore {
+  min-width: 0;
+}
+.exScore summary {
+  cursor: pointer;
+  margin-top: 10px;
+  color: #87efd5;
+}
+@media (max-width: 740px) {
+  #v3 .exSetup .dsRow label {
+    flex: 0 1 calc(50% - 4px);
+    min-width: 0;
+  }
+  #v3 .exSetup .dsRow select {
+    max-width: none;
+    width: 100%;
+  }
+  .exWindows {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .exRow {
+    grid-template-columns: 22px repeat(8, minmax(0, 1fr));
+    gap: 2px;
+  }
+  #v3 .exRow button,
+  #v3 .exRow small {
+    font-size: 10px;
+  }
+  #v3 .exRow b {
+    overflow-wrap: anywhere;
+  }
+  #v3 .exPaths button {
+    grid-template-columns: 36px 40px 1fr 54px;
+    font-size: 11px;
+    padding: 7px 4px;
+    gap: 3px;
+  }
+  #v3 .exPaths small,
+  .exMatrix span {
+    font-size: 10px;
+  }
+}

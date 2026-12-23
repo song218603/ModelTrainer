@@ -12,11 +12,12 @@ function signal(t: number, e: number, layer: number) {
   x = Math.imul(x ^ (x >>> 15), 0x846ca68b)
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296
 }
-export function route(t: number, bias: number[], limit: number, layer: number) {
+export function route(t: number, bias: number[], limit: number, layer: number, topic = -1) {
   const source = origin(t)
   const scores = experts.map((id) => {
     // Correlated demand on the first four experts in each group.
-    const logit = 4.6 * signal(t, id, layer) - 2.8 + (id % 32 < 4 ? 0.85 : 0)
+    const boost = topic >= 0 && id >= topic && id < topic + 4 ? 6 : 0
+    const logit = 4.6 * signal(t, id, layer) - 2.8 + (id % 32 < 4 ? 0.85 : 0) + boost
     const raw = 1 / (1 + Math.exp(-logit))
     return { id, logit, raw, adjusted: raw + bias[id] }
   })

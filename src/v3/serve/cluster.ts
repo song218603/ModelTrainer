@@ -17,7 +17,7 @@ export function reference(): Cluster {
 export const compact = (): Cluster => ({ ...reference(), split: 0, pre: 2, context: 4096 })
 export const kvBytes = 61 * (512 + 64) * 2
 export const cards = (c: Cluster) => 8 * (c.pre + (c.split ? c.dec : 0))
-const expertGB = (58 * 3 * 7168 * 2048) / 1e9
+export const expertGB = (58 * 3 * 7168 * 2048) / 1e9
 const commonGB = 671 - 257 * expertGB
 export function pool(c: Cluster, decode: boolean) {
   const ep = 8 * (decode && c.split ? c.dec : c.pre)

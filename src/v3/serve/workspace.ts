@@ -12,6 +12,8 @@ import './batch/style.css'
 import { initialChat } from './chat/missions.ts'
 import { conversations } from './chat/workspace.ts'
 import { initialExperiment } from './spec/settings.ts'
+import { initialExperts } from './experts/settings.ts'
+import { balancing } from './experts/workspace.ts'
 import { initialPD } from './pd/settings.ts'
 import { dispatch } from './pd/workspace.ts'
 import { speculation } from './spec/workspace.ts'
@@ -26,8 +28,19 @@ export function deployment(job: Job, save: () => void) {
   const current = () => ({ text: s.request?.text, plan: s.batch?.plan })
   let spec = s.spec?.open ? speculation(s.cluster, model, s.spec, current, save) : undefined
   let pd = s.pd?.open ? dispatch(s.cluster, model, s.pd, save) : undefined
+  let experts = s.experts?.open ? balancing(s.cluster, model, s.experts, save) : undefined
   const panel = () =>
-    s.pd?.open ? pd : s.spec?.open ? spec : s.chat?.open ? chat : s.batch?.open ? lab : undefined
+    s.experts?.open
+      ? experts
+      : s.pd?.open
+        ? pd
+        : s.spec?.open
+          ? spec
+          : s.chat?.open
+            ? chat
+            : s.batch?.open
+              ? lab
+              : undefined
   const multi = () => !!panel()
   const focus = initialFocus()
   let trace: Trace | undefined
@@ -68,6 +81,7 @@ export function deployment(job: Job, save: () => void) {
     return true
   }
   function configure(key: string, n: number) {
+    if (key.startsWith('e-')) return experts?.change(key.slice(2), n)
     if (key.startsWith('p-')) return pd?.change(key.slice(2), n)
     if (key.startsWith('s-')) return spec?.change(key.slice(2), n)
     if (key.startsWith('c-')) return chat?.change(key.slice(2), n)
@@ -85,7 +99,22 @@ export function deployment(job: Job, save: () => void) {
     }
   }
   function click(action: string, n: number) {
-    if (['multi', 'single', 'chat', 'spec', 'withspec', 'pd', 'withpd'].includes(action)) {
+    if (
+      ['multi', 'single', 'chat', 'spec', 'withspec', 'pd', 'withpd', 'experts', 'withexperts'].includes(
+        action,
+      )
+    ) {
+      const useExperts = action === 'experts' || action === 'withexperts'
+      if (useExperts && (!experts || action === 'withexperts')) {
+        if (action === 'withexperts')
+          s.experts = {
+            ...initialExperts(0, s.batch?.plan),
+            wins: s.experts?.wins ?? initialExperts().wins,
+          }
+        s.experts ??= initialExperts()
+        experts = balancing(s.cluster, model, s.experts, save)
+      }
+      if (s.experts) s.experts.open = useExperts
       const usePD = action === 'pd' || action === 'withpd'
       if (usePD && (!pd || action === 'withpd')) {
         if (action === 'withpd')
@@ -137,6 +166,10 @@ export function deployment(job: Job, save: () => void) {
         if (s.pd) s.pd = { ...initialPD(s.cluster), open: false, wins: s.pd.wins }
         break
       case 'config':
+        if (s.experts) {
+          s.experts = { ...initialExperts(), open: false, wins: s.experts.wins }
+          experts = undefined
+        }
         if (s.pd) {
           s.pd = { ...initialPD(s.cluster), open: false, wins: s.pd.wins }
           pd = undefined
@@ -186,9 +219,15 @@ export function deployment(job: Job, save: () => void) {
   const finished = () => panel()?.finished() ?? (!trace || s.cursor >= trace.frames.length - 1)
   function render(body: HTMLElement, playing: boolean) {
     const tabs = s.online
-      ? `<div class="vLine btTabs"><div class="dsRow">${button('sv-single', '单请求追踪', !multi())}${button('sv-multi', '多用户并发 · 调度关卡', !!s.batch?.open)}${button('sv-chat', '多轮对话 · 前缀缓存', !!s.chat?.open)}${button('sv-spec', 'MTP · 投机解码', !!s.spec?.open)}${button('sv-pd', 'P/D 分离调度', !!s.pd?.open)}</div>${multi() ? button('sv-config', '调整部署') : ''}</div>`
+      ? `<div class="vLine btTabs"><div class="dsRow">${button('sv-single', '单请求追踪', !multi())}${button('sv-multi', '多用户并发 · 调度关卡', !!s.batch?.open)}${button('sv-chat', '多轮对话 · 前缀缓存', !!s.chat?.open)}${button('sv-spec', 'MTP · 投机解码', !!s.spec?.open)}${button('sv-pd', 'P/D 分离调度', !!s.pd?.open)}${button('sv-experts', '专家负载均衡', !!s.experts?.open)}</div>${multi() ? button('sv-config', '调整部署') : ''}</div>`
       : ''
     body.innerHTML = tabs + (panel()?.view(playing) ?? serviceView(s, trace, focus, playing, alternate))
+    const wall = body.querySelector<HTMLElement>('.exWall')
+    if (wall)
+      wall.scrollTop =
+        Number(wall.style.getPropertyValue('--row')) *
+          (wall.querySelector('.exRow')!.getBoundingClientRect().height + 4) -
+        125
     const list = body.querySelector('.ccMessages')
     if (list) list.scrollTop = list.scrollHeight
     body
@@ -203,6 +242,7 @@ export function deployment(job: Job, save: () => void) {
     render,
     seek: (n: number) => (multi() ? panel()!.seek(n) : seek(n)),
 
-    delay: () => (s.pd?.open ? 1250 : s.spec?.open ? 980 : multi() ? 280 : 1350),
+    delay: () =>
+      s.experts?.open ? 1600 : s.pd?.open ? 1250 : s.spec?.open ? 980 : multi() ? 280 : 1350,
   }
 }
