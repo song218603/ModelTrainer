@@ -1,9 +1,11 @@
+import { startDeep } from './deep'
 import { startStudio } from './studio'
 import { startBuilder } from './builder'
 import './style.css'
 import './lab.css'
 import './builder.css'
 import './studio.css'
+import './deep.css'
 import { startLab } from './lab'
 import {
   createIcons,
@@ -103,9 +105,16 @@ let selected = 10,
   seconds = 0,
   paused = false,
   layer = 0
-let view: 'studioTab' | 'buildTab' | 'labTab' | 'sceneTab' | 'metricsTab' | 'listTab' =
-  location.hash === '#studio' ? 'studioTab' : location.hash === '#lab' ? 'labTab' : 'buildTab'
-const workspace = () => view === 'studioTab' || view === 'buildTab' || view === 'labTab'
+let view: 'deepTab' | 'studioTab' | 'buildTab' | 'labTab' | 'sceneTab' | 'metricsTab' | 'listTab' =
+  location.hash === '#deepseek'
+    ? 'deepTab'
+    : location.hash === '#studio'
+      ? 'studioTab'
+      : location.hash === '#lab'
+        ? 'labTab'
+        : 'buildTab'
+const workspace = () =>
+  view === 'deepTab' || view === 'studioTab' || view === 'buildTab' || view === 'labTab'
 const replay = () => view === 'sceneTab'
 const matrix = createMatrix(choose)
 let parallel: Parallel = 'DP'
@@ -214,6 +223,7 @@ function updateFlow() {
   matrix.animate(progress())
 }
 function syncControls() {
+  $('deep').hidden = view !== 'deepTab'
   $('studio').hidden = view !== 'studioTab'
   $('lab').hidden = view !== 'labTab'
   $('builder').hidden = view !== 'buildTab'
@@ -227,7 +237,7 @@ function syncControls() {
   $('inventory').hidden = !list
   $('title').textContent = active ? '多卡并行通信' : list ? '设备列表' : '设备状态'
   if (!active) $('summary').textContent = '模拟负载 · 64 张 H100 · 每卡 80 GB 显存'
-  for (const id of ['buildTab', 'labTab', 'studioTab', 'sceneTab', 'listTab', 'metricsTab'])
+  for (const id of ['buildTab', 'labTab', 'deepTab', 'studioTab', 'sceneTab', 'listTab', 'metricsTab'])
     $(id).setAttribute('aria-pressed', String(view === id))
   $('live').textContent = paused ? '已暂停' : '模拟中'
   const icon = '<i data-lucide="' + (paused ? 'play' : 'pause') + '"></i>'
@@ -300,13 +310,20 @@ function browse(step: number) {
 }
 
 function mode(next: typeof view) {
+  if (view === 'deepTab') deep.pause()
   if (view === 'studioTab') studio.pause()
   view = next
   if (workspace())
     window.history.replaceState(
       null,
       '',
-      view === 'studioTab' ? '#studio' : view === 'labTab' ? '#lab' : '#start',
+      view === 'deepTab'
+        ? '#deepseek'
+        : view === 'studioTab'
+          ? '#studio'
+          : view === 'labTab'
+            ? '#lab'
+            : '#start',
     )
   syncControls()
   refresh()
@@ -355,11 +372,20 @@ $('layer').onchange = () => {
   refresh()
 }
 $('filter').onchange = $('stateFilter').onchange = refreshTable
-for (const tab of ['buildTab', 'labTab', 'studioTab', 'sceneTab', 'metricsTab', 'listTab'] as const)
+for (const tab of [
+  'buildTab',
+  'labTab',
+  'deepTab',
+  'studioTab',
+  'sceneTab',
+  'metricsTab',
+  'listTab',
+] as const)
   $(tab).onclick = () => mode(tab)
 $('prev').onclick = () => browse(-1)
 $('next').onclick = () => browse(1)
 $('pause').onclick = togglePause
+const deep = startDeep()
 const studio = startStudio()
 const lab = startLab(() => mode('sceneTab'))
 startBuilder((strategy) => {
@@ -392,13 +418,15 @@ new MutationObserver(showRoute).observe($('builder'), {
   attributeFilter: ['data-complete'],
 })
 $('help').onclick = () =>
-  view === 'studioTab'
-    ? studio.guide()
-    : view === 'buildTab'
-      ? $('readBook').click()
-      : view === 'labTab'
-        ? lab.guide()
-        : dialog.showModal()
+  view === 'deepTab'
+    ? deep.guide()
+    : view === 'studioTab'
+      ? studio.guide()
+      : view === 'buildTab'
+        ? $('readBook').click()
+        : view === 'labTab'
+          ? lab.guide()
+          : dialog.showModal()
 $('close').onclick = () => dialog.close()
 document.addEventListener('keydown', (e) => {
   if (

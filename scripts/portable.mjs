@@ -3,7 +3,10 @@ import { readFileSync, writeFileSync } from 'node:fs'
 const read = (path) => readFileSync(path, 'utf8')
 const image = (name) =>
   'data:image/svg+xml;base64,' + readFileSync('dist/' + name + '.svg').toString('base64')
-const notices = ['lucide'].map((pkg) => read('node_modules/' + pkg + '/LICENSE')).join('\n')
+const notices =
+  read('public/DualPipe-LICENSE.txt') +
+  '\n' +
+  ['lucide'].map((pkg) => read('node_modules/' + pkg + '/LICENSE')).join('\n')
 const html = read('dist/index.html')
   .replace(
     /<link rel="stylesheet" crossorigin href="(\/assets\/[^"]+)">/g,

@@ -1,0 +1,598 @@
+#deep {
+  padding: 16px 0 40px;
+  --sea: #5ae5bc;
+  --light: #c0d2e8;
+}
+#deep .landscape {
+  min-height: 128px;
+}
+#dsSky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  filter: hue-rotate(34deg);
+  z-index: -2;
+}
+#deep .brief {
+  padding: 13px 24px;
+}
+#deep h1 {
+  font:
+    700 32px/1.35 'Segoe UI',
+    sans-serif;
+  margin: 4px 0;
+}
+#deep h2 {
+  font-size: 17px;
+}
+#deep h3 {
+  font-size: 15px;
+  margin: 16px 0 9px;
+}
+#deep p {
+  color: var(--light);
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 9px 0;
+}
+#deep small,
+#deep label,
+#deep .dsToolbar span {
+  color: #a3bedb;
+  font-size: 13px;
+  line-height: 1.6;
+}
+#deep a,
+#deep summary {
+  color: #94caff;
+  cursor: pointer;
+}
+#deep details .dsRow {
+  margin-top: 12px;
+}
+#deep code {
+  background: #0c1828;
+  color: var(--sea);
+  padding: 12px;
+  display: block;
+  border-radius: 7px;
+  font: 14px/1.75 var(--mono);
+  margin: 10px 0;
+}
+#deep select {
+  padding: 0 7px;
+  color: #e6f2ff;
+  font-size: 14px;
+  margin-left: 6px;
+}
+#deep button {
+  background: #1a2a40;
+  color: var(--light);
+  padding: 7px 11px;
+  border: 1px solid #344862;
+  border-radius: 6px;
+  font-size: 13px;
+}
+#deep button:hover,
+#deep [aria-pressed='true'] {
+  color: var(--sea);
+  background: #143a37;
+  border-color: #48d2ac;
+}
+#deep .brief p,
+#deep #dsMission p {
+  margin: 3px 0;
+}
+#deep button[data-ds='check'],
+#deep button[data-ds='play'] {
+  background: var(--sea);
+  color: #062526;
+  border-color: transparent;
+  font-weight: 700;
+}
+#dsTabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+  margin: 14px 0;
+}
+#deep #dsTabs button {
+  height: 42px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.dsRow,
+.dsStats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dsStats {
+  margin: 12px 0;
+  gap: 12px;
+}
+.dsStats > div {
+  flex: 1;
+  background: #0e1a2b;
+  padding: 10px 12px;
+  border-radius: 6px;
+}
+.dsStats b {
+  display: block;
+  color: var(--sea);
+  font: 600 19px/1.5 var(--mono);
+  white-space: nowrap;
+}
+.dsSpread {
+  justify-content: space-between;
+}
+.dsPanel {
+  padding: 17px 19px;
+  border: 1px solid #2a3c54;
+  background: #111e30;
+  border-radius: 12px;
+  min-width: 0;
+}
+#dsMission {
+  background: linear-gradient(110deg, #152944, #112836);
+  border-color: #314e69;
+  padding: 12px 18px;
+}
+#dsMission h2 small {
+  color: #ffcc85;
+}
+#deep .dsWarn {
+  color: #ffbf8c;
+}
+#deep .dsAnswer {
+  color: var(--sea);
+}
+.dsToolbar {
+  padding: 13px 0;
+  gap: 10px;
+}
+.dsToolbar span {
+  margin-right: auto;
+}
+.dsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 15px;
+  align-items: start;
+}
+.dsPanel + .dsGrid,
+#deep details.dsPanel,
+#dsContent > .dsPanel:first-child {
+  margin-top: 14px;
+}
+.dsScroll {
+  overflow-x: auto;
+  scrollbar-color: #456783 #112036;
+  scrollbar-width: thin;
+}
+.dsMap {
+  min-width: 636px;
+}
+.dsNode {
+  display: grid;
+  grid-template-columns: 24px repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  align-items: center;
+  margin: 5px 0;
+}
+#deep .dsGPU {
+  display: block;
+  text-align: left;
+  padding: 4px;
+  min-width: 0;
+  background: #101b2a;
+  border-radius: 5px;
+}
+#deep .dsGPU.source {
+  border-color: #80aeff;
+}
+#deep .dsGPU[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--sea);
+  border-color: var(--sea);
+}
+.dsGPU span {
+  display: flex;
+  justify-content: space-between;
+  font: 12px var(--mono);
+  padding: 1px 2px 4px;
+  color: #b0c5dc;
+}
+.dsGPU span b {
+  color: #ffcc8c;
+}
+.dsGPU div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+.dsGPU i {
+  font: 12px/17px var(--mono);
+  border-radius: 2px;
+  text-align: center;
+  background: rgba(209, 114, 56, var(--heat));
+  color: #ede4d6;
+}
+.dsGPU i.active {
+  background: var(--sea);
+  color: #07332d;
+  font-weight: 700;
+}
+#deep .dsHit {
+  width: 100%;
+  margin: 6px 0;
+  font: 14px var(--mono);
+}
+.dsHit span {
+  flex: 1;
+  background: #0b1929;
+  height: 7px;
+}
+.dsHit i {
+  display: block;
+  background: #f6b064;
+  height: 100%;
+}
+#deep .dsTiny button {
+  font-size: 12px;
+  padding: 5px 7px;
+}
+.dsTiny {
+  gap: 5px;
+  margin: 8px 0;
+}
+.dsGroups {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+}
+#deep .dsGroups button {
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 1px;
+  font: 14px var(--mono);
+}
+#deep .dsGroups .kept {
+  color: var(--sea);
+}
+.dsGroups b {
+  font-size: 13px;
+}
+.dsScore {
+  overflow-y: auto;
+  max-height: 230px;
+  margin: 7px 0;
+  scrollbar-color: #49617c #0f1d2e;
+}
+.dsScore > div,
+#deep .dsPick {
+  display: grid;
+  align-items: center;
+  text-align: center;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  width: 100%;
+  font: 14px/1.5 var(--mono);
+  padding: 5px;
+  color: #bdcde0;
+}
+.dsScore > div:first-child {
+  position: sticky;
+  top: 0;
+  background: #22334c;
+}
+.dsScore .selected,
+#deep .dsPick b {
+  color: var(--sea);
+}
+#deep .dsPick {
+  grid-template-columns: repeat(5, 1fr);
+  margin: 4px 0;
+}
+#deep .dsPick span:last-child {
+  color: #ffcd8b;
+}
+.dsFlow svg {
+  width: 100%;
+  min-width: 580px;
+}
+.dsMatrix {
+  display: grid;
+  grid-template-columns: 1.3fr repeat(8, minmax(0, 1fr));
+  gap: 3px;
+  align-items: center;
+  text-align: center;
+  font: 12px/24px var(--mono);
+}
+#deep .dsMatrix button {
+  padding: 6px 0;
+  font: 13px var(--mono);
+  border: 1px solid transparent;
+  color: #e9fcff;
+  border-radius: 3px;
+}
+#deep .dsMatrix button.used {
+  border-color: #ffbf7d;
+}
+#deep .dsMatrix button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.dsMatrix em {
+  font:
+    11px 'Segoe UI',
+    sans-serif;
+}
+#deep .dsExplain {
+  background: #0b1828;
+  padding: 12px;
+  border-radius: 7px;
+  color: #ceecff;
+}
+.dsLane {
+  display: flex;
+  gap: 4px;
+  height: 41px;
+  margin-bottom: 3px;
+}
+.dsLane > b {
+  width: 42px;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: #152a43;
+  font: 14px var(--mono);
+}
+.dsLane > div {
+  position: relative;
+  background: #273749;
+}
+.dsLane em {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #fff;
+  pointer-events: none;
+}
+#deep .dsLane button {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border-radius: 2px;
+  border: 1px solid #0c182b;
+  padding: 0;
+  overflow: hidden;
+}
+#deep .dsLane button:hover,
+#deep .dsLane button[aria-pressed='true'] {
+  outline: 2px solid white;
+  outline-offset: -2px;
+  z-index: 1;
+}
+.dsLane i,
+.dsLegend i {
+  display: grid;
+  place-items: center;
+  font: 600 12px/1.2 var(--mono);
+  color: #081528;
+}
+.dsLane i {
+  flex: 1;
+  width: 100%;
+}
+.dsLegend {
+  color: #adbed3;
+  font-size: 12px;
+  margin: 12px 0;
+}
+.dsLegend i {
+  padding: 5px;
+  border-radius: 4px;
+}
+.dsF {
+  background: #58d9b6;
+}
+.dsB {
+  background: #8aa8ff;
+}
+.dsX {
+  background: #d9a4f8;
+}
+.dsW {
+  background: #ffc67c;
+}
+#dsCursor {
+  flex: 1;
+  accent-color: var(--sea);
+  min-width: 130px;
+}
+.dsJob {
+  padding: 12px;
+  border-radius: 8px;
+  background: #192d45;
+  margin: 10px 0;
+}
+.dsUnits {
+  display: grid;
+  grid-template-columns: 48px 1fr 1fr;
+  gap: 4px;
+  font-size: 13px;
+  margin: 12px 0;
+  text-align: center;
+}
+.dsUnits > * {
+  background: #1b2c43;
+  padding: 7px 1px;
+}
+.dsMath {
+  color: #6ce6c9;
+}
+.dsNet {
+  color: #ffc778;
+}
+@media (max-width: 1250px) {
+  nav {
+    gap: 13px;
+  }
+  .top {
+    gap: 15px;
+  }
+  nav button {
+    font-size: 13px;
+  }
+  #deep .dsPanel {
+    padding: 14px;
+  }
+  .dsGrid {
+    grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr);
+  }
+  .dsStats {
+    gap: 5px;
+  }
+  .dsStats > div {
+    padding: 7px;
+  }
+}
+@media (max-width: 1100px) {
+  nav button svg.lucide {
+    display: none;
+  }
+  .top {
+    gap: 10px;
+  }
+  nav {
+    gap: 7px;
+  }
+  .dsGrid {
+    grid-template-columns: 1fr;
+  }
+  .dsToolbar span {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  nav {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    gap: 7px;
+  }
+  nav button {
+    flex: none;
+    font-size: 12px;
+  }
+  .top .brand {
+    font-size: 15px;
+  }
+}
+@media (max-width: 750px) {
+  #deep .landscape {
+    min-height: 190px;
+  }
+  #dsSky {
+    inset: auto 0 0 auto;
+    width: 154%;
+    height: 108px;
+  }
+  #deep .brief {
+    padding: 13px 14px 63px;
+  }
+  #deep h1 {
+    font-size: 26px;
+  }
+  #deep .brief p {
+    font-size: 12px;
+  }
+  #dsTabs {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 10px 0;
+  }
+  #deep #dsTabs button {
+    font-size: 13px;
+    height: 35px;
+  }
+  #deep .dsPanel {
+    padding: 11px;
+  }
+  #deep button {
+    padding: 6px 8px;
+  }
+  #deep h2 {
+    font-size: 15px;
+  }
+  #deep p {
+    font-size: 13px;
+  }
+  .dsGroups {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .dsStats b {
+    font-size: 16px;
+  }
+  .dsScore > div,
+  #deep .dsPick {
+    font-size: 12px;
+    gap: 1px;
+    padding: 5px 0;
+  }
+  .dsRow {
+    gap: 6px;
+  }
+  .dsMap {
+    min-width: 480px;
+  }
+  .dsGPU i {
+    font-size: 10px;
+  }
+  .dsNode {
+    gap: 3px;
+  }
+  #deep .dsGPU {
+    padding: 2px;
+  }
+  .dsStats > div {
+    min-width: 78px;
+  }
+  .dsToolbar {
+    gap: 5px;
+  }
+  .dsMatrix {
+    gap: 1px;
+  }
+  .dsFlow svg {
+    min-width: 550px;
+  }
+}
+#deep .dsSwap {
+  margin: 12px 0 5px;
+}
+.dsGPU i:hover {
+  outline: 1px solid #fff;
+}
+#deep .dsMatrix button:not(:disabled):hover {
+  border-color: #fff;
+}
+@media (max-width: 750px) {
+  .dsScroll {
+    scrollbar-width: auto;
+  }
+  #deep .dsFlow svg {
+    min-width: 515px;
+  }
+  .dsToolbar {
+    row-gap: 8px;
+  }
+}
