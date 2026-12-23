@@ -1,4 +1,5 @@
 export const models = {
+  '1B': { size: 1, layers: 16, hidden: 2048 },
   '7B': { size: 7, layers: 32, hidden: 4096 },
   '70B': { size: 70, layers: 80, hidden: 8192 },
   '405B': { size: 405, layers: 126, hidden: 16384 },
@@ -33,16 +34,34 @@ export type Segment = {
 }
 export const missions = [
   {
-    name: '万卡扩容挑战',
-    goal: '把 8,192 张卡扩到 16,384 张。保持全局批次不变，让吞吐量达到原来的 1.60 倍。',
-    start: base,
-    target: 1.6,
+    name: '第二台服务器',
+    goal: '把两台八卡服务器联网。保持每步 32 条序列，让 16 个副本都能拿到完整的微批。',
+    start: { ...base, model: '7B' as const, gpus: 16, tp: 1, pp: 1, micro: 4, seq: 2048, global: 32 },
+    target: 0,
   },
   {
     name: '单卡显存告急',
     goal: '只用 64 张卡训练 70B 模型，把单卡峰值显存压到 80 GB 以内。',
     start: { ...base, gpus: 64, pp: 1, micro: 4 },
     target: 0,
+  },
+  {
+    name: '流水线在等谁？',
+    goal: '512 卡训练 70B。调整流水线段数，减少空闲，让吞吐达到原来的 1.12 倍。',
+    start: { ...base, gpus: 512, global: 512 },
+    target: 1.12,
+  },
+  {
+    name: '同步花了多久？',
+    goal: '4,096 卡训练 7B。平衡层内通信与副本同步，让吞吐达到原来的 1.05 倍。',
+    start: { ...base, model: '7B' as const, gpus: 4096, global: 8192, pp: 1 },
+    target: 1.05,
+  },
+  {
+    name: '万卡扩容挑战',
+    goal: '把 8,192 张卡扩到 16,384 张。保持全局批次不变，让吞吐量达到原来的 1.60 倍。',
+    start: base,
+    target: 1.6,
   },
   {
     name: '十万卡冲刺',
@@ -58,7 +77,12 @@ export const missions = [
   },
 ]
 export const sandbox = missions.length - 1
-export const gpuCounts = [64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072]
+export const modelNames = Object.keys(models) as Strategy['model'][]
+export const batches = [8, 32, 128, 512, 2048, 8192, 16384]
+export const lengths = [512, 2048, 4096, 8192]
+export const gpuCounts = [
+  1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072,
+]
 
 // Non-interleaved, blocking 1F1B. Build ordered stage queues and walk the
 // dependencies once. A microbatch cannot overtake its activation or gradient.
@@ -129,8 +153,11 @@ export function simulate(c: Strategy) {
     ((2 * layers) / pp) *
     (((((2 * (tp - 1)) / tp) * message) / 350) * 1000 + 2 * (tp - 1) * 0.002) *
     0.45
-  const hop = (message / tp / 40) * 1000 + 0.006
-  const dpTail = (((((2 * (dp - 1)) / dp) * 2 * perGpu) / 40) * 1000 + 2 * (dp - 1) * 0.004) * 0.35
+  // One host can use the same local links for DP and PP as for TP.
+  const bandwidth = gpus <= 8 ? 350 : 40
+  const hop = (message / tp / bandwidth) * 1000 + 0.006
+  const dpTail =
+    (((((2 * (dp - 1)) / dp) * 2 * perGpu) / bandwidth) * 1000 + 2 * (dp - 1) * 0.004) * 0.35
   const { lanes, span } = schedule(pp, m, f, b, collective, hop)
   const math = m * (f + b)
   const wait = Math.max(0, span - math - 2 * m * collective)
@@ -162,9 +189,12 @@ export type Estimate = Extract<ReturnType<typeof simulate>, { error: null }>
 export function solved(index: number, c: Strategy, r: Estimate) {
   if (index === sandbox || r.oom) return false
   const task = missions[index]
+  if (index === 0) return c.gpus === 16 && r.dp === 16
   if (index === 1) return c.gpus === 64
   const original = simulate(task.start)
   return (
-    c.gpus === task.start.gpus * 2 && original.error === null && r.speed >= task.target * original.speed
+    c.gpus === task.start.gpus * (index < 4 ? 1 : 2) &&
+    original.error === null &&
+    r.speed >= task.target * original.speed
   )
 }

@@ -38,10 +38,16 @@ test('fixed-batch scale-out can hurt efficiency, but each challenge is achievabl
   assert(simulate({ ...base, gpus: 131072 }).error)
   assert(simulate(missions[1].start).oom)
   for (const [index, changes] of [
-    { gpus: 16384, micro: 1 },
     { micro: 2 },
+    { micro: 2 },
+    { pp: 1 },
+    { tp: 4 },
+    { gpus: 16384, micro: 1 },
     { gpus: 131072, micro: 1, recompute: false },
   ].entries()) {
+    const start = missions[index].start
+    const before = simulate(start)
+    if (!before.error) assert(!solved(index, start, before))
     const c = { ...missions[index].start, ...changes }
     const r = simulate(c)
     assert.equal(r.error, null)
@@ -73,5 +79,19 @@ test('only the straggler arrives with zero waiting, all ranks synchronize', () =
       [ranks[slow]],
     )
     assert(ranks.every((r) => r.compute + r.waiting === ranks[slow].compute))
+  }
+})
+import { miniStep } from '../src/lesson.ts'
+test('eight replica gradients average to the per-batch gradient and excessive LR overshoots', () => {
+  const r = miniStep(0, 1)
+  assert.equal(r.gradient, -0.25)
+  assert.equal(r.updated, 0.25)
+  assert.equal(r.before.toFixed(3), '0.693')
+  assert.equal(r.after.toFixed(3), '0.638')
+  assert.equal(miniStep(0, 16).after.toFixed(3), '1.018')
+  for (const model of ['1B', '7B', '70B']) {
+    const c = { ...base, tp: 1, pp: 1, micro: 4, model, gpus: 8, global: 32, seq: 2048 }
+    assert.equal(simulate(c).oom, model === '70B')
+    assert(simulate({ ...c, micro: 8 }).error)
   }
 })

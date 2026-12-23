@@ -1,8 +1,11 @@
+import { startBuilder } from './builder'
 import './style.css'
 import './lab.css'
+import './builder.css'
 import { startLab } from './lab'
 import {
   createIcons,
+  Blocks,
   RadioTower,
   BookOpen,
   Flag,
@@ -39,6 +42,7 @@ import { type Parallel, transfer, blockMiB, stepCount, stepSeconds, reductionExa
 const $ = (id: string) => document.getElementById(id)!
 const select = (id: string) => $(id) as HTMLSelectElement
 const icons = {
+  Blocks,
   RadioTower,
   BookOpen,
   Flag,
@@ -97,7 +101,9 @@ let selected = 10,
   seconds = 0,
   paused = false,
   layer = 0
-let view: 'labTab' | 'sceneTab' | 'metricsTab' | 'listTab' = 'labTab'
+let view: 'buildTab' | 'labTab' | 'sceneTab' | 'metricsTab' | 'listTab' =
+  location.hash === '#lab' ? 'labTab' : 'buildTab'
+const workspace = () => view === 'buildTab' || view === 'labTab'
 const replay = () => view === 'sceneTab'
 const matrix = createMatrix(choose)
 let parallel: Parallel = 'DP'
@@ -207,7 +213,8 @@ function updateFlow() {
 }
 function syncControls() {
   $('lab').hidden = view !== 'labTab'
-  $('legacy').hidden = view === 'labTab'
+  $('builder').hidden = view !== 'buildTab'
+  $('legacy').hidden = workspace()
   const active = replay(),
     list = view === 'listTab'
   for (const id of ['communication', 'modes', 'ring']) $(id).hidden = !active
@@ -217,7 +224,7 @@ function syncControls() {
   $('inventory').hidden = !list
   $('title').textContent = active ? '多卡并行通信' : list ? '设备列表' : '设备状态'
   if (!active) $('summary').textContent = '模拟负载 · 64 张 H100 · 每卡 80 GB 显存'
-  for (const id of ['labTab', 'sceneTab', 'listTab', 'metricsTab'])
+  for (const id of ['buildTab', 'labTab', 'sceneTab', 'listTab', 'metricsTab'])
     $(id).setAttribute('aria-pressed', String(view === id))
   $('live').textContent = paused ? '已暂停' : '模拟中'
   const icon = '<i data-lucide="' + (paused ? 'play' : 'pause') + '"></i>'
@@ -272,7 +279,7 @@ function refresh() {
         (layer === 3 ? '#986e0b,#ff5748' : '#0b3f98,#3ef0a6') +
         ')"></i>' +
         ['', '100%', '80 GB', '80°C'][layer]
-  if (view === 'labTab') return
+  if (workspace()) return
   if (view === 'listTab') refreshTable()
   else matrix.render(samples, selected, layer)
 }
@@ -291,6 +298,7 @@ function browse(step: number) {
 
 function mode(next: typeof view) {
   view = next
+  if (workspace()) window.history.replaceState(null, '', view === 'labTab' ? '#lab' : '#start')
   syncControls()
   refresh()
   if (view === 'listTab' && !rows[selected].hidden) rows[selected].scrollIntoView({ block: 'nearest' })
@@ -338,17 +346,47 @@ $('layer').onchange = () => {
   refresh()
 }
 $('filter').onchange = $('stateFilter').onchange = refreshTable
-for (const tab of ['labTab', 'sceneTab', 'metricsTab', 'listTab'] as const)
+for (const tab of ['buildTab', 'labTab', 'sceneTab', 'metricsTab', 'listTab'] as const)
   $(tab).onclick = () => mode(tab)
 $('prev').onclick = () => browse(-1)
 $('next').onclick = () => browse(1)
 $('pause').onclick = togglePause
 const lab = startLab(() => mode('sceneTab'))
-$('help').onclick = () => (view === 'labTab' ? lab.guide() : dialog.showModal())
+startBuilder((strategy) => {
+  if (strategy) lab.load(strategy)
+  else lab.next()
+  mode('labTab')
+  window.scrollTo(0, 0)
+})
+function showRoute() {
+  $('journey').replaceChildren()
+  ;['8 卡', '16 卡', '64 卡', '512 卡', '4,096 卡', '16,384 卡', '131,072 卡'].forEach((label, i) => {
+    const button = document.createElement('button')
+    const done = i ? lab.finished(i - 1) : !!$('builder').dataset.complete
+    button.textContent = (done ? '✓ ' : '') + label
+    button.className = done ? 'won' : ''
+    button.onclick = () => {
+      if (i) {
+        lab.next(i - 1)
+        mode('labTab')
+        window.scrollTo(0, 0)
+      } else $('road').scrollIntoView({ block: 'nearest' })
+    }
+    $('journey').append(button)
+  })
+}
+showRoute()
+$('buildTab').addEventListener('click', showRoute)
+new MutationObserver(showRoute).observe($('builder'), {
+  attributes: true,
+  attributeFilter: ['data-complete'],
+})
+$('help').onclick = () =>
+  view === 'buildTab' ? $('readBook').click() : view === 'labTab' ? lab.guide() : dialog.showModal()
 $('close').onclick = () => dialog.close()
 document.addEventListener('keydown', (e) => {
   if (
-    view === 'labTab' ||
+    workspace() ||
     document.querySelector('dialog[open]') ||
     dialog.open ||
     e.target instanceof HTMLSelectElement ||
@@ -380,7 +418,7 @@ function tick(now: number) {
   const elapsed = Math.min(0.25, Math.max(0, (now - last) / 1000))
   last = now
   requestAnimationFrame(tick)
-  if (view === 'labTab' || paused || document.hidden || dialog.open) return
+  if (workspace() || paused || document.hidden || dialog.open) return
   const delta = elapsed * (replay() ? Number(select('speed').value) : 1)
   if (replay()) {
     const before = step(),

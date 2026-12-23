@@ -11,7 +11,8 @@
       <div class="wrap top">
         <div class="brand"><img src="/logo.svg" alt="" width="26" height="26" />ModelTrainer</div>
         <nav aria-label="视图">
-          <button id="labTab" aria-pressed="true"><i data-lucide="radio-tower"></i>训练基地</button>
+          <button id="buildTab"><i data-lucide="blocks"></i>从零搭建</button
+          ><button id="labTab"><i data-lucide="radio-tower"></i>训练基地</button>
           <button id="sceneTab"><i data-lucide="workflow"></i>通信实验</button>
           <button id="metricsTab"><i data-lucide="activity"></i>设备状态</button>
           <button id="listTab"><i data-lucide="list"></i>设备列表</button>
@@ -20,7 +21,60 @@
       </div>
     </header>
 
-    <main class="wrap" id="lab">
+    <main class="wrap" id="builder">
+      <section class="landscape">
+        <canvas id="buildArt" aria-hidden="true"></canvas>
+        <div class="brief">
+          <div class="row">
+            <button id="readBook"><i data-lucide="book-open"></i> 零基础说明书</button
+            ><span id="savedBuild"></span>
+          </div>
+          <h1>我的第一座训练集群</h1>
+          <p>第 1 关 / 7　搭建一台八卡服务器，完成首次参数更新。</p>
+        </div>
+      </section>
+      <div id="journey" aria-label="关卡地图"></div>
+      <div id="road"></div>
+      <div class="workbench">
+        <section class="card">
+          <div class="bar">
+            <h2 id="stepName"></h2>
+            <button id="newBuild"><i data-lucide="rotate-ccw"></i>重新搭建</button>
+          </div>
+          <div class="benchBody">
+            <div id="choices"></div>
+            <p id="issue" aria-live="polite"></p>
+            <div class="row controls">
+              <button id="backBuild">← 上一步</button><button id="advance"></button>
+            </div>
+          </div>
+        </section>
+        <div class="benchRight">
+          <section class="card">
+            <div class="bar">
+              <h2><i data-lucide="cpu"></i><span id="previewTitle"></span></h2>
+              <span id="benchStat"></span>
+            </div>
+            <div id="preview"></div>
+          </section>
+          <section class="coach card">
+            <div class="avatar"><img src="/mentor.svg" alt="" /></div>
+            <div class="coachText">
+              <h3>值班工程师</h3>
+              <p id="buildTip"></p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <dialog id="book">
+      <div class="row">
+        <b>ModelTrainer · 零基础说明书</b
+        ><button id="shutBook" class="icon" aria-label="关闭说明书"><i data-lucide="x"></i></button>
+      </div>
+      <iframe id="reader" title="零基础说明书"></iframe>
+    </dialog>
+    <main class="wrap" id="lab" hidden>
       <section class="landscape">
         <canvas id="campus" aria-hidden="true"></canvas>
         <div class="brief">

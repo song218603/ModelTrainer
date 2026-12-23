@@ -1,6 +1,17 @@
 import { diagnose } from './diagnosis'
 import { runJob } from './job'
-import { missions, gpuCounts, type Strategy, type Estimate, simulate, solved, sandbox } from './training'
+import {
+  missions,
+  gpuCounts,
+  modelNames,
+  batches,
+  lengths,
+  type Strategy,
+  type Estimate,
+  simulate,
+  solved,
+  sandbox,
+} from './training'
 import { drawBase } from './base-art'
 import { createTrace } from './trace'
 
@@ -15,7 +26,7 @@ type Run = { index: number; c: Strategy }
 const glossary = {
   gpus: [
     '集群规模',
-    '一台服务器放 8 张 GPU。卡数翻倍时，如果 TP 和 PP 不变，能同时训练的数据副本也会翻倍。',
+    '一台服务器最多放 8 张 GPU。卡数翻倍时，如果 TP 和 PP 不变，能同时训练的数据副本也会翻倍。',
   ],
   micro: [
     '微批大小',
@@ -35,7 +46,7 @@ const glossary = {
   ],
   model: [
     '稠密模型',
-    '7B、70B、405B 是不同参数规模的教学模型。参数越多，训练计算量和显存需求通常越大。',
+    '1B、7B、70B、405B 是不同参数规模的教学模型。参数越多，训练计算量和显存需求通常越大。',
   ],
   global: [
     '全局批次',
@@ -56,6 +67,11 @@ export function startLab(openRing: () => void) {
     diagnosed = false
   try {
     const stored = JSON.parse(localStorage.getItem('mt-lab-1') || '{}')
+    if (stored.version !== 2) {
+      const migrate = (n: number) => [4, 1, 5, sandbox][n]
+      stored.awards = stored.awards?.map(migrate)
+      stored.records = stored.records?.map((r: Run) => ({ ...r, index: migrate(r.index) }))
+    }
     diagnosed = stored.diagnosed === true
     if (Array.isArray(stored.awards)) awards = stored.awards
     if (Array.isArray(stored.records))
@@ -66,20 +82,21 @@ export function startLab(openRing: () => void) {
             Number.isInteger(entry.index) &&
             missions[entry.index] &&
             entry.c &&
-            ['7B', '70B', '405B'].includes(entry.c.model) &&
+            modelNames.includes(entry.c.model) &&
             gpuCounts.includes(entry.c.gpus) &&
             [entry.c.tp, entry.c.pp, entry.c.micro].every((x) => [1, 2, 4, 8].includes(x)) &&
-            [512, 2048, 8192, 16384].includes(entry.c.global) &&
-            [2048, 4096, 8192].includes(entry.c.seq) &&
+            batches.includes(entry.c.global) &&
+            lengths.includes(entry.c.seq) &&
             typeof entry.c.recompute === 'boolean',
         )
         .slice(0, 25)
   } catch {}
   function save() {
     try {
-      localStorage.setItem('mt-lab-1', JSON.stringify({ records, awards, diagnosed }))
+      localStorage.setItem('mt-lab-1', JSON.stringify({ version: 2, records, awards, diagnosed }))
     } catch {}
   }
+  let linked = false
   let frame = 0
   const task = () => missions[index]
   const baseline = () => simulate(task().start) as Estimate
@@ -93,16 +110,18 @@ export function startLab(openRing: () => void) {
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog && e.clientX < dialog.getBoundingClientRect().left) dialog.close()
   })
-  function go(n: number, strategy?: Strategy) {
+  function go(n: number, strategy?: Strategy, executed = !!strategy) {
     stop()
     dialog.close()
     index = n
     c = { ...(strategy ?? task().start) }
-    ran = !!strategy
+    ran = executed
+    linked = executed
     txt('missionTitle', task().name)
-    txt('chapter', index === sandbox ? '自由模式' : '任务 0' + (index + 1) + ' / 03')
+    txt('chapter', index === sandbox ? '自由模式' : '关卡 0' + (index + 2) + ' / 07')
     txt('goal', task().goal)
     $('advanced').hidden = index !== sandbox
+    $('more').hidden = [0, 2, 3].includes(index)
     buildFields()
     update()
   }
@@ -127,7 +146,7 @@ export function startLab(openRing: () => void) {
             '<button class="missionChoice" data-id="' +
             i +
             '"><b>' +
-            (i === sandbox ? '∞' : '0' + (i + 1)) +
+            (i === sandbox ? '∞' : '0' + (i + 2)) +
             '</b><span><strong>' +
             m.name +
             (awards.includes(i) ? '　✓ 已完成' : '') +
@@ -137,8 +156,19 @@ export function startLab(openRing: () => void) {
         )
         .join(''),
     )
+    const first = document.createElement('button')
+    first.className = 'missionChoice'
+    first.innerHTML =
+      '<b>01</b><span><strong>我的第一座训练集群' +
+      ($('builder').dataset.complete ? '　✓ 已完成' : '') +
+      '</strong><small>安装 8 张卡，准备数据，完成第一次参数更新。</small></span>'
+    first.onclick = () => {
+      dialog.close()
+      $('buildTab').click()
+    }
+    $('manualBody').prepend(first)
     document
-      .querySelectorAll<HTMLButtonElement>('.missionChoice')
+      .querySelectorAll<HTMLButtonElement>('.missionChoice[data-id]')
       .forEach((b, i) => (b.onclick = () => go(i)))
   }
   function field(key: keyof Strategy, choices: (string | number | boolean)[], advanced = false) {
@@ -184,15 +214,26 @@ export function startLab(openRing: () => void) {
     $('fields').replaceChildren()
     $('advanced').replaceChildren()
     const count = task().start.gpus
-    field('gpus', index === sandbox ? gpuCounts : index === 1 ? [64] : [count, count * 2])
-    field('micro', [1, 2, 4, 8])
-    field('tp', [1, 2, 4, 8])
-    field('pp', [1, 2, 4, 8])
+    field('gpus', index === sandbox ? gpuCounts : index < 4 ? [count] : [count, count * 2])
+    if (index === 0) {
+      const toggle = document.createElement('button')
+      toggle.id = 'linkNodes'
+      toggle.onclick = () => {
+        stop()
+        linked = !linked
+        ran = false
+        update()
+      }
+      $('fields').append(toggle)
+    }
+    field('micro', index === 2 || index === 3 ? [2] : [1, 2, 4, 8])
+    field('tp', index === 0 || index === 2 ? [c.tp] : [1, 2, 4, 8])
+    field('pp', index === 0 || index === 3 ? [1] : [1, 2, 4, 8])
     field('recompute', [false, true], true)
     if (index === sandbox) {
-      field('model', ['7B', '70B', '405B'], true)
-      field('global', [512, 2048, 8192, 16384], true)
-      field('seq', [2048, 4096, 8192], true)
+      field('model', modelNames, true)
+      field('global', batches, true)
+      field('seq', lengths, true)
     }
   }
   function fields() {
@@ -222,7 +263,14 @@ export function startLab(openRing: () => void) {
     const title = ran ? '试跑报告' : '工程师提示'
     let text = ''
     $('nextMission').hidden = true
-    if (result.error !== null) text = result.error
+    if (index === 0 && !linked)
+      text = '两台机器都能登录，但第二台没有接入训练网络。先点左侧按钮接通两台服务器，才能一起同步梯度。'
+    else if (index === 0 && result.error)
+      text =
+        '32 条序列分到 16 个副本，每个只有 2 条。当前一次要处理 ' +
+        c.micro +
+        ' 条。调整微批大小，让每个副本至少能做完一次前向。'
+    else if (result.error !== null) text = result.error
     else if (result.oom)
       text =
         '每卡超出 ' +
@@ -230,15 +278,25 @@ export function startLab(openRing: () => void) {
         ' GB。点峰值显存看哪部分最大，哪些开销会随着微批大小改变？'
     else if (ran && solved(index, c, result)) {
       $('nextMission').hidden = false
-      txt('nextMission', index === 2 ? '进入自由实验 →' : '进入下一关 →')
+      txt('nextMission', index === sandbox - 1 ? '进入自由实验 →' : '进入下一关 →')
       text =
-        index === 1
-          ? '显存已足够。再比较一下重计算和减小微批，哪种能更快完成训练？'
-          : '吞吐达到基线的 ' +
-            (result.speed / baseline().speed).toFixed(2) +
-            ' 倍。用实验记录回看，是哪一次调整减少了等待？'
+        index === 0
+          ? '两台服务器已经在同一步里协作。下一关要把更大的模型装进有限的显存。'
+          : index === 1
+            ? '显存已足够。再比较一下重计算和减小微批，哪种能更快完成训练？'
+            : '吞吐达到基线的 ' +
+              (result.speed / baseline().speed).toFixed(2) +
+              ' 倍。用实验记录回看，是哪一次调整减少了等待？'
     } else if (index === sandbox)
       text = '先用同一套配置跑一轮，只改一个参数再试。实验记录会保留吞吐和每十亿 token 消耗的 GPU 小时。'
+    else if (index === 0)
+      text = '每个副本处理 2 条序列，拆成 ' + result.m + ' 个微批。试跑后观察末尾黄色的梯度同步。'
+    else if (index === 2 || index === 3)
+      text = solved(index, c, result)
+        ? '预计达标。试跑验证结果。'
+        : index === 2
+          ? '点「耗时分解」，记录流水线等待。试着减少 PP，让每段多承担一些层，检查显存是否还够。'
+          : '点「耗时分解」看 TP 通信和 DP 同步各用多久。TP 减半后，哪一项变多，哪一项变少？'
     else if (index === 1) text = '显存估算通过。试跑后对比每步耗时，看看节省显存付出了什么代价。'
     else if (c.gpus === task().start.gpus)
       text =
@@ -262,13 +320,17 @@ export function startLab(openRing: () => void) {
     result = simulate(c)
     fields()
     const r = result,
-      ok = r.error === null && !r.oom
+      ok = r.error === null && !r.oom && (index !== 0 || linked)
+    if (index === 0) {
+      txt('linkNodes', linked ? '● 训练网络已连接 · 断开' : '＋ 接通两台服务器的训练网络')
+      $('linkNodes').setAttribute('aria-pressed', String(linked))
+    }
     $('longRun').hidden = !ran || !ok
     const percentGoal = task().target
     const win = ran && ok && solved(index, c, r)
     const isBase = JSON.stringify(c) === JSON.stringify(task().start)
     const b = baseline()
-    const rate = ok && !b.oom ? r.speed / b.speed : 0
+    const rate = ok && index !== 0 && !b.oom ? r.speed / b.speed : 0
     txt('badge', index === sandbox ? 'SANDBOX' : awards.includes(index) ? '✓ 已完成' : '挑战中')
     txt(
       'runState',
@@ -296,10 +358,17 @@ export function startLab(openRing: () => void) {
     $('baseMark').style.left = 100 / (percentGoal || 1) + '%'
     const level =
       index === 1 ? (r.error === null ? r.memory / 80 : 0) : rate / (percentGoal || Math.max(rate, 1))
-    $('level').style.width = percent(Math.min(1, level))
+    if (index === 0) {
+      txt('ratio', linked ? '每副本微批数 ' + num(r.m) : '训练网络未接通')
+      txt('target', '目标 ≥ 1 且为整数')
+    }
+    $('level').style.width = percent(index === 0 ? (ok ? 1 : 0) : Math.min(1, level))
     $('level').classList.toggle('bad', !ok)
     $('blocked').hidden = ok
-    txt('blocked', r.error ?? '显存不足 · OOM')
+    txt(
+      'blocked',
+      index === 0 && !linked ? '网络检查失败 · 第二台服务器不可达' : (r.error ?? '显存不足 · OOM'),
+    )
     draw(ok ? r : undefined)
     ;($('trial') as HTMLButtonElement).disabled = !ok
     $('trial').querySelector('span')!.textContent = ok ? '试跑 100 步' : '请调整配置'
@@ -311,9 +380,12 @@ export function startLab(openRing: () => void) {
     $('scrub').hidden = true
     $('trial').classList.remove('running')
   }
-  $('nextMission').onclick = () => go(index + 1)
+  $('nextMission').onclick = () => {
+    go(index + 1)
+    window.scrollTo(0, 0)
+  }
   $('trial').onclick = () => {
-    if (result.error !== null || result.oom) return
+    if ((index === 0 && !linked) || result.error !== null || result.oom) return
     if (frame) {
       stop()
       update()
@@ -451,7 +523,11 @@ export function startLab(openRing: () => void) {
         '。</p><p>当前方案训练 10 亿 token 约需 ' +
         r.gpuHours.toFixed(1) +
         ' GPU 小时。' +
-        (b.oom ? '初始方案显存不足。' : '初始方案约需 ' + b.gpuHours.toFixed(1) + ' GPU 小时。') +
+        (index === 0
+          ? '初始批次无法拆分。'
+          : b.oom
+            ? '初始方案显存不足。'
+            : '初始方案约需 ' + b.gpuHours.toFixed(1) + ' GPU 小时。') +
         '</p><p>空闲率为每段等待时间占流水线总时间的比例，含段间传输，排除最后的 DP 同步。减少等待也可能增加通信，最终看单步总时长。</p>',
     )
   }
@@ -482,8 +558,11 @@ export function startLab(openRing: () => void) {
         $('advice').textContent +
         '</p><h3>检查一个变量</h3><p>' +
         [
-          '把 GPU 数量翻倍，先记录微批大小为 2 的结果。再把微批改成 1，观察每个副本处理的微批数以及空闲率的变化。',
+          '先接通训练网络，然后将微批大小调到 2。每个副本一次处理 2 条，16 个副本正好处理 32 条。',
           '可以把微批从 4 改成 2。也可以保留微批大小，在高级设置中开启重计算。比较两种方式的耗时。',
+          '固定 TP 为 8，尝试 PP 为 1。减少流水线空闲会让每张卡多存一些层。',
+          '先从 TP 为 8 改为 4。若继续减到 1，算一算需要同步多少个副本。',
+          '把 GPU 数量翻倍，先记录微批大小为 2 的结果。再把微批改成 1，观察每个副本处理的微批数以及空闲率的变化。',
           '基线为节省显存开启了重计算。扩容后检查显存余量，再尝试关闭重计算，比较不同微批的耗时。',
           '固定模型和全局批次，多次扩容。什么时候 GPU 小时开始大幅增加？',
         ][index] +
@@ -501,6 +580,14 @@ export function startLab(openRing: () => void) {
       '第一次接手训练集群',
       '<h3>01　先记录基线</h3><p>一次参数更新就是一步。点击「试跑 100 步」记下当前方案。目标是在同样的数据量下减少等待时间，提升每秒处理的 token 数。</p><h3>02　调整配置后观察</h3><p>修改参数即可预估结果，试跑后才记入实验记录。点左侧参数名查看含义。点时间线里的色块，可以追踪一个微批经过了哪些 GPU。</p><h3>03　值一次夜班</h3><p>点「排查慢卡」对照 64 张卡的计算时间和等待时间。试跑结束后点「长训演练」，定好检查点间隔。作业中断时，按日志判断故障原因，决定如何恢复。</p><h3>04　从万卡深入到单卡</h3><p>「通信实验」用独立的 64 卡小集群演示收发和求和。设备状态与列表展示合成负载，与这里的任务分开计时。</p><button class="manualLink" id="ringJump">进入 64 卡通信实验 →</button><button class="manualLink" id="method">查看模拟假设 →</button>',
     )
+    const book = document.createElement('button')
+    book.className = 'manualLink'
+    book.textContent = '零基础说明书 · 从第一张卡开始 →'
+    book.onclick = () => {
+      dialog.close()
+      $('readBook').click()
+    }
+    $('manualBody').prepend(book)
     $('method').onclick = assumptions
     $('ringJump').onclick = () => {
       dialog.close()
@@ -508,5 +595,10 @@ export function startLab(openRing: () => void) {
     }
   }
   go(0)
-  return { guide }
+  return {
+    guide,
+    finished: (i: number) => awards.includes(i),
+    next: (i = 0) => go(i),
+    load: (strategy: Strategy) => go(sandbox, strategy, false),
+  }
 }

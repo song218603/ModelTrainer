@@ -20,3 +20,4 @@ if (/(src|href)="\/(assets|logo)/.test(html) || !html.includes('<script type="mo
 }
 writeFileSync('dist/ModelTrainer.html', html)
 writeFileSync('docs/index.html', html)
+writeFileSync('docs/guide.html', read('src/handbook.html'))
