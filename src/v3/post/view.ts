@@ -76,7 +76,7 @@ export function compare(job: Job, post: Post, x: Features, done: boolean) {
   const last = post.stages.at(-1)!
   const probs = policy(x, last.net)
   const best = probs.indexOf(Math.max(...probs))
-  return `<section class="dsPanel"><div class="vLine"><h2>${done ? '最终模型 · 同题评测' : '检查点对照 · 同一组探针'}</h2>${done ? button('pt-export', '导出最终模拟检查点', true) : ''}</div>
+  return `<section class="dsPanel"><div class="vLine"><h2>${done ? '最终模型 · 同题评测' : '检查点对照 · 同一组探针'}</h2>${done ? button('pt-export', '导出最终模拟检查点') + button('page:5', '部署推理服务 →', true) : ''}</div>
 <p>固定提问「8 台机器，每台 8 张卡，请按指定格式输出总数」。表中展示代理策略概率，正确且合规的目标回答为「答案：64」。</p>
 <div class="ptCompare"><b>检查点</b><b>128K 检索</b><b>数值正确</b><b>格式合规</b><b>最可能回答</b>
 ${rows

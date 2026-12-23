@@ -1,0 +1,187 @@
+#v3 #svSend,
+#v3 button[data-v='sv-deploy'],
+#v3 button[data-v='sv-play'] {
+  background: var(--sea);
+  color: #092431;
+  font-weight: 700;
+}
+.svPool,
+.svHop,
+.svStream {
+  padding: 14px;
+  border: 1px solid #304960;
+  border-radius: 9px;
+  background: #0b1829;
+  margin-top: 10px;
+}
+#v3 .svPool h3 {
+  margin: 0;
+  color: #79efd3;
+}
+.svPool b,
+.svHop b {
+  color: #abe4ff;
+}
+.svRack {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 14px;
+}
+.svRack i {
+  display: block;
+  height: 17px;
+  border: 1px solid #3b827a;
+  background: repeating-linear-gradient(90deg, #46bfa6 0 8%, #142f3b 8% 12.5%);
+  border-radius: 3px;
+}
+.svMemory {
+  display: flex;
+  overflow: hidden;
+  background: #182b44;
+  height: 9px;
+  margin: 8px 0;
+  border-radius: 5px;
+}
+.svMemory i {
+  flex: none;
+  background: #45bfa8;
+}
+.svMemory i:nth-child(2) {
+  background: #7eaeff;
+}
+.svMemory i:last-child {
+  background: #c2a8ff;
+  width: 7.5%;
+}
+.svBridge {
+  text-align: center;
+  margin: 10px auto;
+  color: #94bee9;
+  font: 14px var(--mono);
+}
+.svText {
+  flex: 1;
+  min-width: min(100%, 300px);
+}
+#v3 #svPrompt {
+  width: 100%;
+  font-weight: 400;
+}
+.svTokens,
+.svTimeline,
+.svStream,
+.svDevices {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+#v3 .svTimeline button {
+  padding: 4px 8px;
+  min-height: 30px;
+}
+#v3 .svTokens button {
+  display: grid;
+  gap: 1px;
+  min-width: 31px;
+  font: 15px var(--mono);
+  padding: 4px;
+}
+#v3 .svTokens button.svNew {
+  border-bottom: 3px solid #76dfcc;
+}
+#v3 .svTokens small {
+  font-size: 11px;
+}
+.svStream {
+  justify-content: space-between;
+  padding: 18px 14px;
+  gap: 10px;
+  background: linear-gradient(105deg, #102b35, #0e1b31);
+  color: #aecbe1;
+}
+.svStream strong {
+  flex: 1;
+  color: #68f7c7;
+  font: 600 21px var(--mono);
+  overflow-wrap: anywhere;
+}
+.svStream span {
+  font: 13px var(--mono);
+}
+.svAttention {
+  display: flex;
+  gap: 2px;
+  align-items: end;
+  height: 79px;
+  background: #0a182a;
+  border-radius: 6px;
+  padding: 4px;
+}
+.svAttention i {
+  display: block;
+  background: linear-gradient(#5fddb7, #3370ba);
+  border-radius: 2px;
+  flex: 1;
+}
+.svMap {
+  width: 100%;
+  max-height: 390px;
+  font: 15px var(--mono);
+  display: block;
+}
+.svWire {
+  cursor: pointer;
+}
+.svWire:hover {
+  opacity: 1;
+  filter: brightness(1.35);
+}
+#v3 .svHop p {
+  margin: 8px 0 0;
+}
+.svDevices {
+  align-items: end;
+  gap: 10px;
+}
+.svCards {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  min-width: min(240px, 100%);
+}
+#v3 .svCards button {
+  padding: 5px 1px;
+  font: 13px var(--mono);
+}
+#v3 .svPlayer .dsStats {
+  margin: 13px 0;
+}
+#v3 .svPlayer .dsStats b {
+  font-size: 16px;
+}
+@media (max-width: 620px) {
+  #v3 .svMap {
+    font-size: 17px;
+  }
+  #v3 .svPlayer .dsStats b {
+    font-size: 13px;
+  }
+  #v3 .svPlayer .dsStats > div {
+    padding: 6px 4px;
+  }
+  .svStream strong {
+    font-size: 17px;
+  }
+  .svAttention {
+    gap: 1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svMap circle {
+    display: none;
+  }
+}

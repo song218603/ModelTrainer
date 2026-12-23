@@ -1,9 +1,6 @@
-#v3 #vSteps {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
 #v3 button[data-v='pt-play'],
 #v3 button[data-v='pt-next'],
-#v3 button[data-v='pt-export'],
+#v3 #vBody button[data-v='page:5'],
 #v3 button[data-v='page:4'].vOn:not(#vSteps button) {
   background: var(--sea);
   color: #071b27;
@@ -122,12 +119,6 @@
   cursor: pointer;
 }
 @media (max-width: 740px) {
-  #v3 #vSteps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #v3 #vSteps button:last-child {
-    grid-column: 1/-1;
-  }
   .ptRoad {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

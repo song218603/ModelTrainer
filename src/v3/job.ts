@@ -1,12 +1,14 @@
 import { initial, simulate, target, type Row, type State } from './engine.ts'
 import { type Config, validConfig, issues, peak } from './plan.ts'
 import { readSaved, save } from '../shared/storage.ts'
-import { type Post, validPost } from './post/progress.ts'
+import { type Service, validService } from './serve/engine.ts'
+import { type Post, validPost, complete } from './post/progress.ts'
 
 export function createJob() {
   const state = initial()
   return {
     post: undefined as Post | undefined,
+    service: undefined as Service | undefined,
     state,
     checkpoint: state,
     checkpointPrevious: state,
@@ -91,6 +93,7 @@ export function restore() {
         j.post = undefined
       }
     }
+    if (j?.service && (!j.post || !complete(j.post) || !validService(j.service))) j.service = undefined
     return data
   } catch {
     return null
