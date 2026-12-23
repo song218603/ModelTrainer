@@ -49,6 +49,20 @@ export function sample(c: Config, s: State, layer: number) {
     s.round,
   )
 }
+export type Parameters = Pick<State, 'w' | 'm' | 'v' | 'round'>
+export function adam(s: Parameters, grad: number[], lr: number, decay = 0.1): Parameters {
+  const norm = Math.hypot(...grad)
+  const round = s.round + 1
+  const clipped = grad.map((g) => g / Math.max(1, norm))
+  const m = s.m.map((old, i) => 0.9 * old + 0.1 * clipped[i])
+  const v = s.v.map((old, i) => 0.95 * old + 0.05 * clipped[i] ** 2)
+  const w = s.w.map(
+    (old, i) =>
+      old -
+      lr * (decay * old + m[i] / (1 - 0.9 ** round) / (Math.sqrt(v[i] / (1 - 0.95 ** round)) + 1e-8)),
+  )
+  return { round, w, m, v }
+}
 // A differentiable teaching proxy. One trainable residual scale per layer and one
 // shared binary head. Router choices are fixed during backpropagation.
 export function simulate(c: Config, s: State, one = false) {
@@ -96,15 +110,7 @@ export function simulate(c: Config, s: State, one = false) {
     }
   const norm = Math.hypot(...grad)
   const lr = learningRate(step, s.seen)
-  const round = s.round + 1
-  const clipped = grad.map((g) => g / Math.max(1, norm))
-  const m = s.m.map((old, i) => 0.9 * old + 0.1 * clipped[i])
-  const v = s.v.map((old, i) => 0.95 * old + 0.05 * clipped[i] ** 2)
-  const w = s.w.map(
-    (old, i) =>
-      old -
-      lr * (0.1 * old + m[i] / (1 - 0.9 ** round) / (Math.sqrt(v[i] / (1 - 0.95 ** round)) + 1e-8)),
-  )
+  const { round, w, m, v } = adam(s, grad, lr)
   const timing = schedule(c, loads)
   const seconds = s.seconds + (steps * timing.ms) / 1000
   const next = { step, seen, seconds, round, w, m, v, bias }

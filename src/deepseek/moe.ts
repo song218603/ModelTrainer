@@ -12,7 +12,7 @@ function signal(t: number, e: number, layer: number) {
   x = Math.imul(x ^ (x >>> 15), 0x846ca68b)
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296
 }
-function route(t: number, bias: number[], limit: number, layer: number) {
+export function route(t: number, bias: number[], limit: number, layer: number) {
   const source = origin(t)
   const scores = experts.map((id) => {
     // Correlated demand on the first four experts in each group.

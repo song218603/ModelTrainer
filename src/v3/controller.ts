@@ -9,6 +9,9 @@ import { advance, checkpoint, createJob, recover, persist, restore } from './job
 import { target, simulate, sample, type Frame } from './engine.ts'
 import { button, clusterView, configView, routeView, type Focus } from './setup-view.ts'
 import { monitor, trace } from './run-view.ts'
+import { continuation } from './post/workspace.ts'
+import { complete, titles } from './post/progress.ts'
+import './post/style.css'
 
 type Sources = {
   strategy: () => Strategy
@@ -26,7 +29,8 @@ export function startV3(sources: Sources) {
   const saved = restore()
   let c = saved?.c ?? empty(),
     job = saved?.job ?? null
-  let page = job ? 3 : 0,
+  let post: ReturnType<typeof continuation> | undefined
+  let page = job?.post ? 4 : job ? 3 : 0,
     timer = 0,
     f = focus(),
     frame: Frame | undefined
@@ -36,13 +40,16 @@ export function startV3(sources: Sources) {
     stored = true
   const root = $('v3'),
     el = within(root)
-  root.innerHTML = `<section class="landscape"><canvas id="vSky"></canvas><div class="brief"><div class="dsRow">${button('exit', '← 训练基地')}${button('guide', '作业手册 ↗')}</div><h1>DeepSeek-V3 <span>预训练</span></h1><div id="vSummary"></div></div></section>
+  root.innerHTML = `<section class="landscape"><canvas id="vSky"></canvas><div class="brief"><div class="dsRow">${button('exit', '← 训练基地')}${button('guide', '作业手册 ↗')}</div><h1>DeepSeek-V3 <span id="vTitle">预训练</span></h1><div id="vSummary"></div></div></section>
 <div id="vSteps"></div><div id="vNotice" role="status"></div><div id="vBody"></div>
-<dialog id="vGuide"><div class="vLine"><h2>一次完整的预训练作业</h2>${button('close', '关闭')}</div>
+<dialog id="vGuide"><div class="vLine"><h2>从预训练到最终策略</h2>${button('close', '关闭')}</div>
 <h3>第一次操作</h3><p>① 添加 256 台 H800 并联网。② 选择 DP128、TP1、PP16、EP64，确认显存与微批数。③ 选一层，点击最忙卡，试着交换专家或按负载放置。④ 执行第一步后，逐项查看计算回放，再快进至 14.8T。掉卡后从检查点恢复，观察重复计算的代价。</p>
 <h3>分组与存储</h3><p>本作业用 DP 表示每端稠密层副本数。总卡数为 DP × PP × TP。专家组占用其中 EP 路，组内每个专家按 TP 分片。每台 8 卡，8 个逻辑专家组各自留在一台机器内。DualPipe 两端各有一份模型，放置顺序相反。两份参数一起同步，按 4 字节权重加梯度、12 字节 ZeRO-1 分摊状态估算，另加重算激活和 6 GB 预留。</p>
 <h3>模拟精度</h3><p>按公开模型结构计算 61 层，前三层稠密、后 58 层各 256 个路由专家和 1 个共享专家。每窗口用 128 个合成样本，逐层执行分组 Top-8 和偏置更新。每个样本的隐藏状态压缩为一维，梯度通过冻结选路的残差链，更新 61 个残差系数和一个二分类头。MTP 使用额外二分类标签，不运行真实词表、MLA 内核或完整 MTP 模块。</p>
-<p>采用固定全局批次，参考方案对照报告稳定期 15,360 条序列。省略前 469B 的批次爬升。预热 2,000 步、10T 后余弦衰减、14.3T 和 14.633T 切换收尾学习率。快进按段末步数与段起点 token 取学习率，段内沿用同一次测算。检查点只保存模拟状态，每次估算 60 秒。终点为预训练结束，不含上下文扩展或后训练。</p>
+<p>采用固定全局批次，参考方案对照报告稳定期 15,360 条序列。省略前 469B 的批次爬升。预热 2,000 步、10T 后余弦衰减、14.3T 和 14.633T 切换收尾学习率。快进按段末步数与段起点 token 取学习率，段内沿用同一次测算。检查点只保存模拟状态，每次估算 60 秒。</p>
+<h3>⑤ 从预训练终点继续</h3><p>满 14.8T 后点击「开始长上下文扩展」。已有存档请使用原浏览器和原网址。升级后会保留原来的预训练检查点并单独保存各阶段参数。点击「跑完本阶段」，观察损失、显存和奖励。若 128K 显存不足，增加激活分块数。每次切换阶段都要手动确认，结束后可以下载模拟模型记录。</p>
+<p>按报告 §4.3、§5，先训练 32K 和 128K 各 1,000 步，再做两轮 SFT，最后做 GRPO。沿用 62 个标量和冻结路由偏置，用路由输出构造检索、格式和数值三个线性探针。YaRN 以 4K 为基准演示频率变化。检索距离惩罚、样本混合、SFT 每批 1,500 条、GRPO 的 32 组及其超参数为教学选择。长上下文沿用 AdamW，SFT 和 GRPO 开始时重置优化器动量。GRPO 用四个固定回答和规则奖励，省略神经奖励模型和真实文本生成。</p>
+<p>时间根据预训练末步的单位 token 时间折算。长序列每增加一个 4K 长度增加 5.5% 代价，每翻倍分块增加 9% 搬运代价。SFT 按每例 4K 估算，RL 按每轮 1,024 个提示、每回答 1K 及 6 倍采样更新开销估算。各项均为教学假设。最终导出的 JSON 只包含模拟状态，无法作为真实大模型权重加载。</p>
 <p>每 GPU 假设有效 420 TFLOP/s、IB 40 GB/s，H800 / H100 机内 250 / 450 GB/s。按去重后的 FP8 分发和 BF16 合并估算跨机载荷，样本峰均比超出 1 的部分按 25% 计入专家计算，配对最多隐藏互补工作量的 80%。均为教学假设，时间与 Loss 不用于预测真实训练效果。</p>
 <p><a href="https://arxiv.org/html/2412.19437v1" target="_blank" rel="noopener">V3 技术报告 ↗</a>　<a href="https://github.com/deepseek-ai/DualPipe" target="_blank" rel="noopener">DualPipe 实现 ↗</a></p></dialog>`
   drawBase(el('vSky') as HTMLCanvasElement)
@@ -53,6 +60,17 @@ export function startV3(sources: Sources) {
   }
   function save() {
     stored = persist(c, job)
+  }
+  function record(summary: string) {
+    results.unshift(summary)
+    results.splice(6)
+    store(historyKey, results)
+  }
+  function postLoop() {
+    if (!timer || !post) return
+    if (!post.run(true)) pause()
+    render()
+    if (timer) timer = window.setTimeout(postLoop, 220)
   }
   function guide() {
     pause()
@@ -72,16 +90,33 @@ export function startV3(sources: Sources) {
     const blocked = page === 0 ? !c.linked || !c.nodes : !!bad.length
     el('vSummary').textContent =
       `${num(c.nodes * 8)} × ${c.chip}　·　DP ${c.dp}　TP ${c.tp}　PP ${c.pp}　EP ${c.ep}　·　${job ? '已部署' : '配置中'}`
-    el('vSteps').innerHTML = ['集群搭建', '并行策略', '专家分配', '训练监控']
+    el('vTitle').textContent = page === 4 ? '长上下文与后训练' : '预训练'
+    el('vSteps').innerHTML = ['集群搭建', '并行策略', '专家分配', '预训练监控', '续训与评测']
       .map((v, i) =>
         button(
           'page:' + i,
           (i < page ? '✓' : '0' + (i + 1)) + '　' + v,
           page === i,
-          i === 3 ? !job : i === 2 ? !!bad.length : false,
+          i === 4
+            ? job?.checkpoint.seen !== target || job.outage
+            : i === 3
+              ? !job
+              : i === 2
+                ? !!bad.length
+                : false,
         ),
       )
       .join('')
+    if (page === 4 && job) {
+      if (!post) {
+        post = continuation(c, job, save, record)
+        save()
+      }
+      el('vNotice').innerHTML =
+        `<span>${stored ? '' : '保存失败，请保持页面打开。'}已载入 14.8T 预训练检查点 · 原始权重和路由偏置保留</span>${button('page:3', '← 查看预训练')}`
+      post.render(body, !!timer)
+      return
+    }
     const info = job
       ? '部署已锁定，可查看同一作业的专家路径与监控。'
       : page === 0
@@ -118,11 +153,9 @@ export function startV3(sources: Sources) {
       pause()
       const hours = (job.state.seconds + job.overhead) / 3600
       const layout = { block: '连续', stripe: '轮流', balance: '均衡' }[c.layout]
-      results.unshift(
+      record(
         `V3 · ${num(c.nodes * 8)} × ${c.chip} · DP${c.dp} TP${c.tp} PP${c.pp} EP${c.ep} · ${layout}部署 · ${num(job.state.step)} 步 · ${(hours / 24).toFixed(2)} 天 · ${num(Math.round(hours * c.nodes * 8))} GPU·h · 恢复 ${job.failures} 次`,
       )
-      results.splice(6)
-      store(historyKey, results)
     }
     save()
   }
@@ -133,7 +166,8 @@ export function startV3(sources: Sources) {
     if (timer) timer = window.setTimeout(loop, 350)
   }
   function open() {
-    if (job && !frame && job.previous.round < job.state.round) frame = simulate(c, job.previous, job.one)
+    if ((page === 3 || page === 2) && job && !frame && job.previous.round < job.state.round)
+      frame = simulate(c, job.previous, job.one)
     render()
   }
   function change(next: Config) {
@@ -149,7 +183,8 @@ export function startV3(sources: Sources) {
     if (!key || key === 'own' || key === 'other') return
     message = ''
     const n = Number(input.value)
-    if (key === 't' || key === 'layer' || key === 'replica' || key === 'direction') f[key] = n
+    if (key.startsWith('post-')) post?.configure(key, n)
+    else if (key === 't' || key === 'layer' || key === 'replica' || key === 'direction') f[key] = n
     else if (!job) {
       if (key === 'nodes')
         change({ ...c, nodes: Math.max(0, Math.min(16384, Math.round(n))), linked: false })
@@ -182,17 +217,34 @@ export function startV3(sources: Sources) {
         return
       case 'page':
         page = n
+        open()
+        return
+      case 'pt-one':
+        post?.run(false)
+        break
+      case 'pt-play':
+        if (!running) timer = window.setTimeout(postLoop, 100)
+        break
+      case 'pt-next':
+        post?.next()
+        break
+      case 'pt-retry':
+        post?.retry(arg === undefined ? undefined : n)
+        break
+      case 'pt-export':
+        post?.download()
         break
       case 'edit':
         if (
           !confirm(
-            '重新配置会结束当前作业，清除该作业的训练进度和检查点，并保留集群与专家设置。继续吗？',
+            '重新配置会结束当前作业，清除该作业的预训练和后训练进度及所有检查点，保留集群与专家设置。继续吗？',
           )
         ) {
           render()
           return
         }
         job = null
+        post = undefined
         frame = undefined
         page = 0
         phase = cursor = 0
@@ -336,6 +388,13 @@ export function startV3(sources: Sources) {
     render()
   })
   function records(): string[] {
+    if (job?.post && !complete(job.post)) {
+      const stages = job.post.stages
+      return [
+        `V3 · 当前作业 · ${titles[stages.length - 1]} · ${num(stages.at(-1)!.step)} ${stages.length === 4 ? '组' : '步'}`,
+        ...results,
+      ]
+    }
     if (!job || job.state.seen === target) return results
     return [
       `V3 · 当前作业 · ${num(c.nodes * 8)} 卡 · Step ${num(job.state.step)} · ${num(job.state.seen)} / 14.8T token`,

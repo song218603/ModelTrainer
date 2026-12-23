@@ -1,0 +1,148 @@
+#v3 #vSteps {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#v3 button[data-v='pt-play'],
+#v3 button[data-v='pt-next'],
+#v3 button[data-v='pt-export'],
+#v3 button[data-v='page:4'].vOn:not(#vSteps button) {
+  background: var(--sea);
+  color: #071b27;
+  font-weight: 650;
+}
+.ptRoad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 18px;
+}
+.ptRoad > div {
+  display: grid;
+  gap: 6px;
+  background: #0c1828;
+  border-radius: 7px;
+  border: 1px solid #2b4059;
+  padding: 12px;
+  color: #95aeca;
+}
+.ptRoad .current {
+  border-color: #44c3b0;
+  background: linear-gradient(120deg, #103735, #13253a);
+  color: #7aefd4;
+}
+.ptRoad .won {
+  color: #67dabb;
+}
+.ptMeter {
+  display: grid;
+  grid-template-columns: 90px minmax(50px, 1fr) 65px;
+  align-items: center;
+  gap: 14px;
+  font: 14px var(--mono);
+  margin: 12px 0;
+}
+.ptMeter .vBar {
+  margin: 0;
+  height: 9px;
+}
+.ptMeter b {
+  text-align: right;
+  color: #7ce6d5;
+}
+.ptEmpty {
+  border: 1px dashed #38506b;
+  padding: 36px 10px;
+  text-align: center;
+  border-radius: 9px;
+  background: #0e1928;
+}
+.ptChart {
+  display: block;
+  width: 100%;
+  font: 13px var(--mono);
+  fill: #acc4e0;
+}
+.ptPack,
+.ptMask,
+.ptGroup,
+.ptCompare {
+  display: grid;
+  gap: 4px;
+  margin: 15px 0;
+  align-items: stretch;
+}
+.ptPack,
+.ptGroup {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ptMask,
+.ptCompare {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.ptCompare {
+  margin-bottom: 12px;
+}
+.ptPack > *,
+.ptGroup > *,
+.ptCompare > *,
+.ptMask > * {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  border-radius: 5px;
+  padding: 8px 3px;
+  background: #1a2d43;
+  color: #b9cde5;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.ptPack b,
+.ptMask b,
+.ptCompare strong {
+  background: #143d40;
+  color: #80f5d5;
+}
+.ptGroup b,
+.ptCompare b {
+  color: #78e3c9;
+  background: #132a3a;
+}
+.ptMask i {
+  font-style: normal;
+  color: #d6eaff;
+}
+.ptMask .leak {
+  color: #ffd288;
+  background: #50322b;
+}
+#ptLab details {
+  margin-top: 15px;
+}
+#ptLab summary {
+  color: #89c2ff;
+  cursor: pointer;
+}
+@media (max-width: 740px) {
+  #v3 #vSteps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #v3 #vSteps button:last-child {
+    grid-column: 1/-1;
+  }
+  .ptRoad {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ptRoad > div {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .ptPack > *,
+  .ptGroup > *,
+  .ptCompare > *,
+  .ptMask > * {
+    font-size: 12px;
+    padding: 6px 1px;
+  }
+  .ptMeter {
+    gap: 8px;
+  }
+}

@@ -1,10 +1,12 @@
 import { initial, simulate, target, type Row, type State } from './engine.ts'
 import { type Config, validConfig, issues, peak } from './plan.ts'
 import { readSaved, save } from '../shared/storage.ts'
+import { type Post, validPost } from './post/progress.ts'
 
 export function createJob() {
   const state = initial()
   return {
+    post: undefined as Post | undefined,
     state,
     checkpoint: state,
     checkpointPrevious: state,
@@ -80,6 +82,15 @@ export function restore() {
         j.checkpoint.step > j.state.step)
     )
       return null
+    // Keep a valid pretraining checkpoint even if the optional continuation is unreadable.
+    if (j?.post) {
+      try {
+        if (j.outage || j.state.seen !== target || j.checkpoint.seen !== target || !validPost(j.post))
+          j.post = undefined
+      } catch {
+        j.post = undefined
+      }
+    }
     return data
   } catch {
     return null

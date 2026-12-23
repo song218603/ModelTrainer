@@ -24,7 +24,7 @@ export function monitor(c: Config, job: Job, playing: boolean) {
   const done = s.seen === target
   const hours = (s.seconds + job.overhead) / 3600
   return `<section class="dsPanel"><div class="vLine"><h2>${done ? '✓ 预训练完成 · 最终检查点已保存' : job.outage ? '节点掉线 · 作业中断' : playing ? '预训练中' : '作业已暂停'}　<small>Step ${num(s.step)} / ${num(Math.ceil(target / tokensPerStep(c)))}</small></h2>
-<div class="dsRow">${job.outage ? button('recover', '替换故障节点并恢复') : done ? button('edit', '再试一套配置') : button('one', '执行 1 步', false, playing) + button('play', playing ? '暂停' : '快进至 14.8T', true) + button('save', '保存检查点', false, playing || !s.step) + button('fault', '模拟掉卡', false, !s.step)}</div></div>
+<div class="dsRow">${job.outage ? button('recover', '替换故障节点并恢复') : done ? button('page:4', job.post ? '查看续训进度 →' : '开始长上下文扩展 →', true) + button('edit', '再试一套配置') : button('one', '执行 1 步', false, playing) + button('play', playing ? '暂停' : '快进至 14.8T', true) + button('save', '保存检查点', false, playing || !s.step) + button('fault', '模拟掉卡', false, !s.step)}</div></div>
 <div class="vBar"><i style="width:${(s.seen * 100) / target}%"></i></div>
 <div class="vLine"><small>${num(s.seen)} / 14.8T token　·　${percent(s.seen / target)}</small><small>检查点 Step ${num(cp.step)}　·　回滚 ${num(job.lost)} 步</small></div>
 ${job.outage ? `<p class="vWarn">一张卡失联，全组等待。恢复到 Step ${num(cp.step)} 将丢失 ${num(s.step - cp.step)} 步。换机和加载合计 420 秒。</p>` : ''}
