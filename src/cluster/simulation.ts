@@ -1,6 +1,7 @@
+import { pad } from '../shared/format.ts'
+
 export const statusNames = ['计算中', '通信中', '等待中'] as const
 export const colors = ['#35e3b2', '#50a6ff', '#ffba55']
-export const pad = (n: number) => String(n).padStart(2, '0')
 export const nodeName = (id: number) => 'Node ' + pad(Math.floor(id / 8) + 1)
 export const gpuName = (id: number) => 'GPU ' + pad(id)
 export const layers = ['运行状态', 'GPU 利用率', '显存占用', '温度'] as const

@@ -5,20 +5,20 @@ export const tokens = series(128)
 export const experts = series(256)
 export const nodes = series(8)
 export type Layout = 'block' | 'stripe' | 'balance'
-export const origin = (i: number) => i % 64
+const origin = (i: number) => i % 64
 export const nodeOf = (gpu: number) => Math.floor(gpu / 8)
-export function locationOf(id: number, layout: Layout) {
+function locationOf(id: number, layout: Layout) {
   const base = (id >> 5) * 8,
     local = id % 32
   return base + (layout === 'stripe' ? local % 8 : Math.floor(local / 4))
 }
-export function signal(t: number, e: number, layer: number) {
+function signal(t: number, e: number, layer: number) {
   let x = Math.imul(t + 1021, 0x3bea2d5b) ^ Math.imul(e + 588, 0x37a2dcab) ^ Math.imul(layer, 0x6fa35d91)
   x = Math.imul(x ^ (x >>> 16), 0x7feb352d)
   x = Math.imul(x ^ (x >>> 15), 0x846ca68b)
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296
 }
-export function route(t: number, bias: number[], limit: number, layer: number) {
+function route(t: number, bias: number[], limit: number, layer: number) {
   const source = origin(t)
   const scores = experts.map((id) => {
     // Correlated demand on the first four experts in each group.

@@ -1,10 +1,12 @@
-import { role, type Transfer } from './ring'
-import { gpuName, nodeName, pad, layerColor, statusNames, type Sample } from './simulation'
+import { pad } from '../shared/format.ts'
+import { $ } from '../shared/dom.ts'
+import { role, type Transfer } from './ring.ts'
+import { gpuName, nodeName, layerColor, statusNames, type Sample } from './simulation.ts'
 
 export function createMatrix(choose: (id: number) => void) {
-  const root = document.getElementById('matrix')!
-  const links = document.getElementById('links')!
-  const chain = document.getElementById('chain')!
+  const root = $('matrix')
+  const links = $('links')
+  const chain = $('chain')
 
   function label(value: string) {
     const span = document.createElement('span')
@@ -27,7 +29,7 @@ export function createMatrix(choose: (id: number) => void) {
   })
   const members = Array.from({ length: 8 }, () => {
     const button = document.createElement('button')
-    document.getElementById('members')!.append(button)
+    $('members').append(button)
     return button
   })
   const edges = members.map(() => {
@@ -44,7 +46,7 @@ export function createMatrix(choose: (id: number) => void) {
   function animate(progress: number) {
     fraction = progress
 
-    document.getElementById('communication')!.style.setProperty('--progress', String(progress))
+    $('communication').style.setProperty('--progress', String(progress))
     for (const { route, length, packet } of edges) {
       if (!length) continue
       const p = route.getPointAtLength(progress * length)

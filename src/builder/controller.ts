@@ -1,74 +1,22 @@
-import { drawBase } from './base-art'
-import { simulate, type Strategy } from './training'
-import { miniStep, counts } from './lesson'
-import bookHtml from './handbook.html?raw'
-const $ = (id: string) => document.getElementById(id)!
-const text = (id: string, value: string) => ($(id).textContent = value)
+import { drawBase } from '../shared/base-art.ts'
+import { $, setText as text } from '../shared/dom.ts'
+import { simulate, type Strategy } from '../training/estimate.ts'
+import { read, start, persist } from './progress.ts'
+import { memoryBars } from '../shared/breakdown.ts'
+import { options, rack, batches, replicas } from './views.ts'
+import { miniStep } from './lesson.ts'
+
 const button = (id: string) => $(id) as HTMLButtonElement
 const stages = ['装入显卡', '选择模型', '分配数据', '训练一步']
-const key = 'mt-workshop-1'
-const start = () => ({
-  stage: 0,
-  slots: 0,
-  connected: false,
-  model: '' as '' | '1B' | '7B' | '70B',
-  micro: 0,
-  phase: 0,
-  lr: 1,
-  done: false,
-})
-function read() {
-  try {
-    const v = JSON.parse(localStorage.getItem(key) || 'null')
-    if (
-      v &&
-      Number.isInteger(v.slots) &&
-      v.slots >= 0 &&
-      v.slots <= 255 &&
-      [0, 1, 2, 3].includes(v.stage) &&
-      ['', '1B', '7B', '70B'].includes(v.model) &&
-      [0, 1, 2, 4, 8].includes(v.micro) &&
-      [0, 1, 2, 3, 4].includes(v.phase) &&
-      [0.1, 1, 16].includes(v.lr) &&
-      typeof v.done === 'boolean' &&
-      typeof v.connected === 'boolean'
-    )
-      return v as ReturnType<typeof start>
-  } catch {}
-  return start()
-}
-export function startBuilder(openLab: (config?: Strategy) => void) {
+
+export function startBuilder(openLab: (config?: Strategy) => void, onComplete: () => void) {
   drawBase($('buildArt') as HTMLCanvasElement)
-  const book = $('book') as HTMLDialogElement
-  $('readBook').onclick = () => {
-    const reader = $('reader') as HTMLIFrameElement
-    if (!reader.srcdoc) {
-      reader.onload = () => {
-        const doc = reader.contentDocument
-        doc?.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach(
-          (a) =>
-            (a.onclick = (event) => {
-              event.preventDefault()
-              doc.getElementById(a.getAttribute('href')!.slice(1))?.scrollIntoView()
-            }),
-        )
-      }
-      reader.srcdoc = bookHtml
-    }
-    book.showModal()
-  }
-  $('shutBook').onclick = () => book.close()
+
   let s = read()
   const choices = $('choices'),
     preview = $('preview')
   function update() {
-    try {
-      localStorage.setItem(key, JSON.stringify(s))
-      text('savedBuild', '进度已保存')
-    } catch {
-      text('savedBuild', '仅本次有效')
-    }
-    if (s.done) $('builder').dataset.complete = 'true'
+    text('savedBuild', persist(s) ? '进度已保存' : '仅本次有效')
     const filled = s.slots.toString(2).split('1').length - 1
     const c: Strategy = {
       model: s.model || '7B',
@@ -82,6 +30,7 @@ export function startBuilder(openLab: (config?: Strategy) => void) {
     }
     const r = simulate(c)
     const step = s.stage
+    const ex = miniStep(0, s.lr)
     const complete = step === 3 && s.phase === 4
     const allowed =
       step === 0
@@ -101,7 +50,7 @@ export function startBuilder(openLab: (config?: Strategy) => void) {
     text(
       'stepName',
       complete
-        ? miniStep(0, s.lr).after > miniStep(0, s.lr).before
+        ? ex.after > ex.before
           ? '再试一次'
           : '首步完成！'
         : '0' + (step + 1) + '　' + stages[step],
@@ -127,26 +76,7 @@ export function startBuilder(openLab: (config?: Strategy) => void) {
       text('issue', issue)
       $('issue').hidden = !issue
     }
-    function options(key: string, vals: (string | number)[], current: string | number) {
-      return (
-        '<div class="buildOptions">' +
-        vals
-          .map(
-            (v) =>
-              '<button data-' +
-              key +
-              '="' +
-              v +
-              '" aria-pressed="' +
-              (v === current) +
-              '">' +
-              v +
-              '</button>',
-          )
-          .join('') +
-        '</div>'
-      )
-    }
+
     function bind(attr: string, action: (value: string) => void) {
       document.querySelectorAll<HTMLButtonElement>('#builder [data-' + attr + ']').forEach(
         (b) =>
@@ -160,7 +90,7 @@ export function startBuilder(openLab: (config?: Strategy) => void) {
           }),
       )
     }
-    const slots = Array.from({ length: 8 }, (_, i) => i)
+
     if (step === 0) {
       display(
         '01 号服务器',
@@ -174,33 +104,7 @@ export function startBuilder(openLab: (config?: Strategy) => void) {
           '>' +
           (s.connected ? '✓ 机内互联已就绪' : '连接机内高速网络') +
           '</button>',
-        '<div class="rack ' +
-          (s.connected ? 'connected' : '') +
-          '"><div class="rackHead"><i></i> NODE 01 <span>H100　/　80 GB</span></div><div class="sockets">' +
-          slots
-            .map((i) => {
-              const on = !!(s.slots & (1 << i))
-              return (
-                '<button data-slot="' +
-                i +
-                '" aria-label="卡槽 ' +
-                i +
-                (on ? ' 卸下' : ' 装入') +
-                '" aria-pressed="' +
-                on +
-                '"><small>0' +
-                i +
-                '</small><b>' +
-                (on ? 'GPU' : '+') +
-                '</b></button>'
-              )
-            })
-            .join('') +
-          '</div><div class="rail">NVLink　·　' +
-          (s.connected ? '已连通' : '待连接') +
-          '</div></div><p>点击卡槽可装入或卸下。合计 ' +
-          filled * 80 +
-          ' GB，每张卡仍有自己的 80 GB 上限。</p>',
+        rack(s, filled),
         s.connected
           ? '现在 8 张卡可以互相传数据。下一步选模型，看看它们各自要存多少东西。'
           : filled < 8
@@ -234,25 +138,7 @@ export function startBuilder(openLab: (config?: Strategy) => void) {
         !s.model
           ? '<p>选择模型后，将逐项估算每张卡的显存。这里采用混合精度，优化器状态由 8 张卡分摊。</p>'
           : r.error === null
-            ? (
-                [
-                  ['参数与梯度', r.weights],
-                  ['优化器与主权重', r.optimizer],
-                  ['中间结果', r.activation],
-                  ['运行时预留', r.reserved],
-                ] as [string, number][]
-              )
-                .map(
-                  ([k, n]) =>
-                    '<div class="breakdown"><div class="row">' +
-                    k +
-                    '<span>' +
-                    n.toFixed(1) +
-                    ' GB</span></div><div class="meter"><div style="width:' +
-                    Math.min((n / 80) * 100, 100) +
-                    '%"></div></div></div>',
-                )
-                .join('') +
+            ? memoryBars(r, 80, '中间结果') +
               '<p>每条以 80 GB 为满格。按微批 ' +
               c.micro +
               ' 预估，下一步会重新计算。</p>'
@@ -272,26 +158,8 @@ export function startBuilder(openLab: (config?: Strategy) => void) {
         '<h3>一次交给每张卡多少条？</h3><p>一段文字切成的基本单位叫 token。我们每步处理 32 条序列，每条 2,048 个 token。8 张卡平分，每张拿 4 条。</p><h4>微批大小 · 每卡一次处理的序列数</h4>' +
           options('micro', [1, 2, 4, 8], s.micro) +
           '<p>点 2 试试。分几次算完都可以，处理完这 32 条才更新一次参数。</p>',
-        '<div class="batches">' +
-          slots
-            .map(
-              (i) =>
-                '<div><b>GPU 0' +
-                i +
-                '</b><div>' +
-                Array.from(
-                  { length: 4 },
-                  (_, j) =>
-                    '<span style="--gap:' +
-                    (j && s.micro && j % s.micro === 0 ? 10 : 1) +
-                    'px">' +
-                    (i * 4 + j + 1) +
-                    '</span>',
-                ).join('') +
-                '</div></div>',
-            )
-            .join('') +
-          '</div><p>格内是样本编号。' +
+        batches(s.micro) +
+          '<p>格内是样本编号。' +
           (s.micro && r.error === null
             ? '每卡 ' + r.m + ' 个微批 · 每卡约 ' + r.memory.toFixed(1) + ' GB'
             : '每行是同一张卡拿到的数据。') +
@@ -301,7 +169,6 @@ export function startBuilder(openLab: (config?: Strategy) => void) {
       )
       bind('micro', (v) => (s.micro = +v))
     } else if (r.error === null) {
-      const ex = miniStep(0, s.lr)
       const fmt = (v: number) => v.toFixed(3)
       const notes = [
         '先算预测。参数 w 从 0 开始，模型只在「茶」和「水」之间选一个。',
@@ -332,24 +199,8 @@ export function startBuilder(openLab: (config?: Strategy) => void) {
           notes[p] +
           '</p>' +
           (complete ? '<button id="transfer">用这套八卡配置自由试跑 ↗</button>' : ''),
-        '<div class="replicas">' +
-          slots
-            .map(
-              (i) =>
-                '<div><small>GPU 0' +
-                i +
-                '</small><b>' +
-                (p < 2
-                  ? counts[i] + ' 茶 ' + (4 - counts[i]) + ' 水'
-                  : p === 2
-                    ? fmt(ex.local[i])
-                    : p === 3
-                      ? fmt(ex.gradient)
-                      : 'w ' + fmt(ex.updated)) +
-                '</b></div>',
-            )
-            .join('') +
-          '</div><p>' +
+        replicas(ex, p) +
+          '<p>' +
           [
             '每卡 4 个答案。全体一共 32 个。',
             '前向 · 茶 50%　水 50%　平均损失 ' + fmt(ex.before),
@@ -390,7 +241,11 @@ export function startBuilder(openLab: (config?: Strategy) => void) {
       if (complete) return openLab()
       if (step === 3) {
         s.phase++
-        if (s.phase === 4 && miniStep(0, s.lr).after < miniStep(0, s.lr).before) s.done = true
+
+        if (s.phase === 4 && !s.done && ex.after < ex.before) {
+          s.done = true
+          onComplete()
+        }
       } else s.stage++
       update()
       if (step !== s.stage && window.innerWidth < 981) $('road').scrollIntoView()
@@ -409,4 +264,6 @@ export function startBuilder(openLab: (config?: Strategy) => void) {
     }
   }
   update()
+
+  return { finished: () => s.done }
 }

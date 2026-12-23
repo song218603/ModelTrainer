@@ -1,4 +1,5 @@
-import type { Estimate, Segment } from './training'
+import type { Estimate, Segment } from '../training/estimate.ts'
+
 const fmt = (v: number) => v.toFixed(v >= 100 ? 0 : 1)
 export function createTrace(canvas: HTMLCanvasElement, readout: HTMLElement) {
   const ctx = canvas.getContext('2d')!

@@ -29,7 +29,7 @@
 
 ### 怎样读 DualPipe
 
-`src/dual.ts` 参考 [DeepSeek DualPipe](https://github.com/deepseek-ai/DualPipe/blob/main/dualpipe/dualpipe.py) 的八阶段顺序构造任务队列，依照激活与输入梯度的跨段依赖安排开始时刻。许可见 [MIT 声明](public/DualPipe-LICENSE.txt)。F 代表前向，B 是完整反向，X 是输入梯度，W 是延后计算的权重梯度。箭头始终表示微批前向的方向，梯度反向传回。
+`src/deepseek/dualpipe.ts` 参考 [DeepSeek DualPipe](https://github.com/deepseek-ai/DualPipe/blob/main/dualpipe/dualpipe.py) 的八阶段顺序构造任务队列，依照激活与输入梯度的跨段依赖安排开始时刻。许可见 [MIT 声明](public/DualPipe-LICENSE.txt)。F 代表前向，B 是完整反向，X 是输入梯度，W 是延后计算的权重梯度。箭头始终表示微批前向的方向，梯度反向传回。
 
 时间单位与配对内部的操作顺序用于教学。模型把前向拆为 4 项、反向拆为 6 项，演示如何在独立计算与通信资源上交叠。关闭重叠仍使用双向调度。图中没有模拟实际 SM 分配、网络拥塞和 P2P 时延。该 PP 实验独立于 EP 视图中的流量统计，不能把图上加速比当作实际训练加速比。
 
@@ -76,7 +76,7 @@
 | 06 | 8,192 → 16,384 卡 | 卡数翻倍，如何提高扩容效率？ |
 | 07 | 65,536 → 131,072 卡 | 405B 模型扩容后，是否还需要重计算？ |
 
-第一关的 `src/lesson.ts` 实际计算了玩具例子的梯度、损失和一次更新。系统性能由独立模型估算。关卡是不同作业的教学案例，配置按关卡重置。选择「用这套八卡配置自由试跑」可把第一关配置带入自由实验。
+第一关的 `src/builder/lesson.ts` 实际计算了玩具例子的梯度、损失和一次更新。系统性能由独立模型估算。关卡是不同作业的教学案例，配置按关卡重置。选择「用这套八卡配置自由试跑」可把第一关配置带入自由实验。
 
 ## 先接一次班
 
@@ -88,11 +88,11 @@
 
 ## 模拟范围
 
-`src/training.ts` 按非交错 1F1B 排列每个流水线阶段的前后向操作，按跨阶段数据依赖和本阶段空闲时间调度。可对照 [Megatron-LM 论文 §2.2](https://arxiv.org/pdf/2104.04473)。批次拆分满足 GPU 数 = DP × TP × PP，每副本微批数 = 全局批次 ÷ DP ÷ 微批大小。空闲率包含段间通信带来的等待，分母不包括最后的 DP 同步尾部。微批较多时图表只显示前一段，耗时按全步计算。
+`src/training/estimate.ts` 按非交错 1F1B 排列每个流水线阶段的前后向操作，按跨阶段数据依赖和本阶段空闲时间调度。可对照 [Megatron-LM 论文 §2.2](https://arxiv.org/pdf/2104.04473)。批次拆分满足 GPU 数 = DP × TP × PP，每副本微批数 = 全局批次 ÷ DP ÷ 微批大小。空闲率包含段间通信带来的等待，分母不包括最后的 DP 同步尾部。微批较多时图表只显示前一段，耗时按全步计算。
 
 显存按混合精度、ZeRO-1 和简化激活公式估算。假设均匀切层、等速副本和固定有效带宽。100 步和长训按稳定单步外推，未模拟损失、收敛、真实拓扑和网络竞争。性能系数用于对照实验，不能作为采购或排期依据。
 
-`src/diagnosis.ts` 用最后到达同步点的卡推导各卡等待时间。`src/job.ts` 在进度 37.6% 附近预设一次中断。保存、换机和恢复分别假设耗时 60、300 和 120 秒。计费按整个集群持续占用计算，包含等待和重算。更换保存间隔重跑同一故障，结果只适用于本次演练。
+`src/training/barrier.ts` 用最后到达同步点的卡推导各卡等待时间。`src/training/recovery.ts` 在进度 37.6% 附近预设一次中断。保存、换机和恢复分别假设耗时 60、300 和 120 秒。计费按整个集群持续占用计算，包含等待和重算。更换保存间隔重跑同一故障，结果只适用于本次演练。
 
 ## 64 卡通信实验
 
@@ -107,13 +107,32 @@
 
 设备状态与通信演示分别计时，负载和设备指标为独立的模拟数据。本项目不在 GPU 上执行大模型训练。
 
+## 代码结构
+
+`src/main.ts` 负责初始化、页面导航和跨模块回调。各实验模块通过回调切换页面，控制器维护交互状态，视图负责展示，计算模块不访问 DOM 和浏览器存储。
+
+| 目录 | 职责 |
+| --- | --- |
+| `src/app/` | 全局样式、说明书与阅读器 |
+| `src/shared/` | DOM、数字格式、存储、图标和通用图形组件 |
+| `src/training/` | 并行训练估算、1F1B 调度、同步等待和故障恢复计算 |
+| `src/builder/` | 八卡入门、样本分配和一次梯度更新 |
+| `src/campaign/` | 关卡、参数面板、试跑记录、报告和故障演练 |
+| `src/cluster/` | 设备指标、矩阵、Ring 通信和回放控制 |
+| `src/qwen/` | Qwen3 切分、算子、后训练与监控 |
+| `src/deepseek/` | 专家路由、部署、通信、DualPipe 和挑战判定 |
+
+新增功能放入对应模块，跨实验复用的计算放在 `training/`，公共界面工具放在 `shared/`。文件名用小写和连字符，变量与函数使用 camelCase，类型用 PascalCase。本地 TypeScript 导入写明 `.ts`，方便 Node 直接加载纯计算模块。格式遵循 `.prettierrc.json`，使用单引号、两空格缩进和 LF 换行。
+
 ## 开发与发布
 
-使用 Node.js 24 和 pnpm，执行 `pnpm install --frozen-lockfile`、`pnpm test`、`pnpm build`。构建会生成相同的两个独立网页，均可离线打开。
+使用 Node.js 24 和 pnpm。首次运行 `pnpm install --frozen-lockfile --ignore-scripts`。保留可选依赖以安装当前平台的 esbuild 二进制文件。用 `pnpm format` 格式化，`pnpm check` 检查类型、未使用代码与格式，`pnpm build` 生成两个内容相同的独立网页。
+
+测试仅保存在本地 `tests/`，Git 忽略整个目录。单元测试在 `tests/*.test.mjs`，可用 `pnpm test` 执行。浏览器回归脚本在 `tests/browser/`。新克隆的仓库不含测试，检查、构建和发布均可独立运行。
 
 - `docs/index.html` 随源码提交至 main，由 GitHub Pages 从 /docs 发布。
 - `dist/ModelTrainer.html` 用于本地离线查看。
 
-说明书源文件在 `src/handbook.html`，构建后嵌入应用并复制为 `docs/guide.html`。更新手册时在浏览器中按 A4 打印，保留背景图形并关闭浏览器页眉和页脚，保存为 `docs/guide.pdf`。
+说明书源文件在 `src/app/handbook.html`，构建后嵌入应用并复制为 `docs/guide.html`。更新手册时在浏览器中按 A4 打印，保留背景图形并关闭浏览器页眉和页脚，保存为 `docs/guide.pdf`。
 
-修改代码后重新构建并提交更新的 `docs/index.html`。分组与数据流在 `src/ring.ts`，矩阵和环形传输示意图在 `src/matrix.ts`，设备负载在 `src/simulation.ts`。
+修改代码后重新构建并提交更新的 `docs/index.html`。分组与数据流在 `src/cluster/ring.ts`，矩阵和环形传输示意图在 `src/cluster/matrix.ts`，设备负载在 `src/cluster/simulation.ts`。

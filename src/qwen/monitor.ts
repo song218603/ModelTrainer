@@ -1,6 +1,17 @@
-import { defaults, modes, initialState, sigmoid, train, type Mode, type Observation } from './alignment'
+import { within } from '../shared/dom.ts'
+import { percent as pct } from '../shared/format.ts'
+import {
+  defaults,
+  modes,
+  initialState,
+  sigmoid,
+  train,
+  type Mode,
+  type Observation,
+} from './alignment.ts'
+
 const f = (n: number) => n.toFixed(4)
-const pct = (n: number) => (100 * n).toFixed(1) + '%'
+
 const lossNames = ['全词交叉熵', '回答交叉熵', '偏好损失', 'PPO 策略损失']
 type Metric = 'loss' | 'afterP' | 'grad' | 'kl' | 'reward' | 'valueLoss'
 const labels: Record<Metric, string> = {
@@ -20,7 +31,8 @@ export function monitor(host: HTMLElement) {
     origin = '从零初始化'
   const h = { ...defaults }
   let selected = -1
-  const el = (id: string) => host.querySelector<HTMLElement>('#' + id)!
+
+  const el = within(host)
   function pause() {
     clearInterval(timer)
     timer = 0

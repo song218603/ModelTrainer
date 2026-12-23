@@ -1,1 +1,1 @@
-{ "printWidth": 105, "singleQuote": true, "semi": false }
+{ "printWidth": 105, "singleQuote": true, "semi": false, "tabWidth": 2, "endOfLine": "lf" }

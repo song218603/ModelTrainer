@@ -1,14 +1,5 @@
-// A separate synchronous data-parallel trace. Waiting is derived from the
-// last arrival at a barrier, so victims appear slow in the collective.
-export function buildIncident(slow: number) {
-  const ranks = Array.from({ length: 64 }, (_, i) => {
-    const clock = i === slow ? 1100 : 1800
-    const compute = Math.round(((394 + ((i * 7) % 13)) * 1800) / clock)
-    return { clock, compute }
-  })
-  const last = Math.max(...ranks.map((x) => x.compute))
-  return ranks.map((r) => ({ ...r, waiting: last - r.compute }))
-}
+import { buildIncident } from '../training/barrier.ts'
+import { pad } from '../shared/format.ts'
 
 export function diagnose(root: HTMLElement, complete: () => void) {
   const slow = Math.floor(Math.random() * 64)
@@ -16,7 +7,7 @@ export function diagnose(root: HTMLElement, complete: () => void) {
   const transfer = 42
   const step = ranks[0].compute + ranks[0].waiting + transfer
   const healthy = Math.max(...ranks.filter((_, i) => i !== slow).map((r) => r.compute)) + transfer
-  const label = (id: number) => 'GPU ' + String(id).padStart(2, '0')
+  const label = (id: number) => 'GPU ' + pad(id)
   root.innerHTML = `<p>独立的 64 卡数据并行作业，单步从 ${healthy} ms 涨到 ${step} ms。每卡处理同样多的数据，所有卡同时开算。请定位拖慢同步的一张卡。</p>
  <div class="segments" id="layers"><button>同步前等待</button><button>计算耗时</button><button>核心频率</button></div>
  <div id="heat"></div><div class="row scale"><span id="lo"></span><i></i><span id="hi"></span></div>
