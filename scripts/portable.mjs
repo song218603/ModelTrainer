@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
+import { ok } from 'node:assert/strict'
 
 const read = (path) => readFileSync(path, 'utf8')
 const image = (name) =>
@@ -20,4 +21,7 @@ if (/(src|href)="\/(assets|logo)/.test(html) || !html.includes('<script type="mo
 }
 writeFileSync('dist/ModelTrainer.html', html)
 writeFileSync('docs/index.html', html)
-writeFileSync('docs/guide.html', read('src/app/handbook.html'))
+const guide = read('src/app/handbook.html')
+writeFileSync('docs/guide.html', guide)
+ok(read('docs/index.html') === read('dist/ModelTrainer.html'), 'Portable pages differ')
+ok(read('docs/guide.html') === guide, 'Guide copy differs')

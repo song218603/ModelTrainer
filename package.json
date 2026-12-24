@@ -2,14 +2,20 @@
   "name": "modeltrainer",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "packageManager": "pnpm@11.25.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/portable.mjs",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test \"tests/*.test.mjs\"",
-    "format": "prettier --write src scripts index.html package.json tsconfig.json .prettierrc.json",
-    "check": "tsc --noEmit && prettier --check src scripts index.html package.json tsconfig.json .prettierrc.json"
+    "guide": "node scripts/guide.mjs",
+    "format": "prettier --write src scripts index.html package.json \"tsconfig*.json\" .prettierrc.json",
+    "check": "tsc --noEmit && tsc -p tsconfig.compute.json && node scripts/lint.mjs && prettier --check src scripts index.html package.json \"tsconfig*.json\" .prettierrc.json",
+    "verify": "pnpm check && pnpm build && git diff --exit-code --stat HEAD -- docs/index.html docs/guide.html"
   },
   "dependencies": {
     "lucide": "0.544.0"

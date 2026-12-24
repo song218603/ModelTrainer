@@ -2,6 +2,7 @@ import { num, percent } from '../shared/format.ts'
 import {
   jobs,
   grid,
+  sliceWidth,
   shapes,
   phaseNames,
   lastStep,
@@ -136,9 +137,10 @@ function detail(u: State) {
 function play(u: State) {
   const { step, c } = u,
     g = grid(c),
-    { phase: p, slice: s } = location(step, g.depth)
+    { phase: p, slice: s } = location(step, g.depth),
+    width = sliceWidth(c.job.k, s)
   const names = [
-    `从全局内存读取本线程块的 A 和 B，共 ${num((g.validRows + g.validCols) * 32)} 字节。边界以外的数据直接补零。`,
+    `从全局内存读取本线程块的 A 和 B，共 ${num((g.validRows + g.validCols) * width * 2)} 字节。边界以外的数据直接补零。`,
     'L2 是多个 SM 共用的缓存。当前按一次冷读通过 L2，不再重复收取一笔 HBM 读流量。',
     `TMA 将该块搬到共享内存缓冲 ${s % c.buffers}，完成信号到达后 warp 才能读取。`,
     '32 个线程分别装入矩阵片段。每条线程持有 A 的 8 个 BF16、B 的 4 个 BF16 和 4 个 FP32 累加值。',
@@ -148,7 +150,7 @@ function play(u: State) {
   return `<section class="hgBox hgPlayer"><div class="hgBetween"><h2>03　数据路径　·　K 分片 ${s + 1} / ${g.depth}</h2>
  ${row(btn('reset', '从头'), btn('prev', '上一步', false, !step), btn('next', '下一步', false, p === 5), btn('play', u.playing ? '暂停' : '自动播放', true), btn('end', '计算到底'))}</div>
  <div class="hgFlow">${phaseNames.map((name, i) => btn('phase:' + i, name, i === p)).join('')}</div>
- <div class="hgNote"><b>${p === 5 ? 'STORE' : 'K ' + s * 16 + '–' + (s * 16 + 15)}</b> ${names[p]}</div>
+ <div class="hgNote"><b>${p === 5 ? 'STORE' : 'K ' + s * 16 + '–' + (s * 16 + width - 1)}</b> ${names[p]}</div>
  <label class="hgSeek">跳转分片<input type="range" min="0" max="${g.depth - 1}" value="${s}" data-hfield="slice"><span>步骤 ${step + 1} / ${lastStep(g.depth) + 1}</span></label></section>`
 }
 function tiles(u: State, t: Slice) {
@@ -167,7 +169,10 @@ function tiles(u: State, t: Slice) {
       const focus =
         key === 'd' ? i === u.cell : key === 'a' ? y === r && x === u.term : x === j && y === u.term
       const line = key === 'a' ? y === r : key === 'b' ? x === j : false
-      const dim = (key !== 'b' && g.row + y >= u.c.job.m) || (key !== 'a' && g.col + x >= u.c.job.n)
+      const dim =
+        (key !== 'b' && g.row + y >= u.c.job.m) ||
+        (key !== 'a' && g.col + x >= u.c.job.n) ||
+        (key !== 'd' && slice * 16 + (key === 'a' ? x : y) >= u.c.job.k)
       const name =
         (key === 'd' && phase < 4 ? 'C' : key.toUpperCase()) + '[' + y + ',' + x + '] = ' + fmt(v)
       return `<button data-h="${key}:${i}" title="${name}" aria-label="${name}" class="${focus ? 'focus ' : ''}${line ? 'hgLine ' : ''}${owned.has(i) ? 'owned ' : ''}${dim ? 'pad' : ''}" style="--alpha:${0.1 + 0.74 * Math.min(1, Math.abs(v) / (key === 'd' ? 8 : 2))};--rgb:${v < 0 ? '255,152,82' : '76,207,217'}"></button>`
@@ -188,7 +193,7 @@ function tiles(u: State, t: Slice) {
     v = q[u.term]
   const aPos = g.row + r,
     bPos = g.col + j
-  const padding = aPos >= u.c.job.m || bPos >= u.c.job.n
+  const padding = aPos >= u.c.job.m || bPos >= u.c.job.n || slice * 16 + u.term >= u.c.job.k
   return `<section class="hgBox">
  <div class="hgBetween"><h2>04　Warp ${u.c.warp}　·　32 条线程协作</h2><code>mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32</code></div>
  <p>A 的一行乘 B 的一列，加上寄存器中的 C。一次指令产生 128 个累加值，共 2,048 次乘加。点右侧任意格追踪它的计算。</p>

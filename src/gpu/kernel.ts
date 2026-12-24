@@ -33,6 +33,8 @@ export const initial = (): Config => ({
   warp: 0,
   fragment: 0,
 })
+export const sliceWidth = (k: number, slice: number) => Math.min(16, k - 16 * slice)
+
 export function grid(c: Config) {
   const { m, n, k } = c.job
   const [h, w] = shapes[c.tile]
@@ -48,7 +50,9 @@ export function grid(c: Config) {
   const col = (block % columns) * w + (piece % (w / 8)) * 8
   const validRows = Math.min(h, m - Math.floor(block / columns) * h)
   const validCols = Math.min(w, n - (block % columns) * w)
-  const depth = k / 16
+  const depth = Math.ceil(k / 16)
+  const instructions = blocks * pieces * depth
+  const flops = 2 * m * n * k
   return {
     h,
     w,
@@ -64,9 +68,9 @@ export function grid(c: Config) {
     validRows,
     validCols,
     share: 2 * 16 * (h + w) * c.buffers,
-    useful: (m * n) / (blocks * h * w),
-    instructions: blocks * pieces * depth,
-    flops: 2 * m * n * k,
+    useful: flops / (instructions * 4096),
+    instructions,
+    flops,
   }
 }
 export function normalize(c: Config) {
@@ -78,8 +82,8 @@ export function normalize(c: Config) {
 // Instruction setup and register costs are illustrative, not measured Hopper latencies.
 export function pipeline(c: Config, buffers = c.buffers) {
   const { validRows, validCols, pieces, active, depth } = grid(c)
-  const read = (validRows + validCols) * 16 * 2
-  const load = 30 + (read * active) / 3350
+  const bytes = (i: number) => (validRows + validCols) * sliceWidth(c.job.k, i) * 2
+  const duration = (i: number) => 30 + (bytes(i) * active) / 3350
   const math = 12 + (pieces * 4096 * smCount) / 989000
   const stages: { start: number; ready: number; issue: number; end: number; buffer: number }[] = []
   let dma = 0,
@@ -87,7 +91,7 @@ export function pipeline(c: Config, buffers = c.buffers) {
     waiting = 0
   for (let i = 0; i < depth; i++) {
     const start = Math.max(dma, stages[i - buffers]?.end ?? 0)
-    const ready = start + load
+    const ready = start + duration(i)
     const issue = Math.max(ready, compute)
     const end = issue + math
     waiting += issue - compute
@@ -96,7 +100,7 @@ export function pipeline(c: Config, buffers = c.buffers) {
     compute = end
   }
   const write = (validRows * validCols * 4 * active) / 3350
-  return { stages, load, math, waiting, write, total: compute + write, read }
+  return { stages, load: duration(0), math, waiting, write, total: compute + write, read: bytes(0) }
 }
 export const phaseNames = [
   'HBM3 取数',

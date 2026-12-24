@@ -207,8 +207,6 @@ export function startCluster(openRing: () => void) {
     }
   })
 
-  // Both modes share controls but keep separate timelines. Pausing also freezes
-  // in-flight packets. Only redraw the overlay between step boundaries.
   let last = performance.now()
   function tick(now: number) {
     const elapsed = Math.min(0.25, Math.max(0, (now - last) / 1000))

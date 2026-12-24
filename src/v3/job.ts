@@ -89,7 +89,6 @@ export function restore() {
         j.checkpoint.step > j.state.step)
     )
       return null
-    // Keep a valid pretraining checkpoint even if the optional continuation is unreadable.
     if (j?.post) {
       try {
         if (j.outage || j.state.seen !== target || j.checkpoint.seen !== target || !validPost(j.post))

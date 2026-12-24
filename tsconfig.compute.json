@@ -1,0 +1,31 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": [],
+    "erasableSyntaxOnly": true
+  },
+  "exclude": [
+    "src/main.ts",
+    "src/app",
+    "src/**/controller.ts",
+    "src/**/workspace.ts",
+    "src/**/*view.ts",
+    "src/**/views.ts",
+    "src/shared",
+    "src/builder/progress.ts",
+    "src/campaign/diagnosis.ts",
+    "src/campaign/job.ts",
+    "src/campaign/progress.ts",
+    "src/campaign/reports.ts",
+    "src/campaign/settings.ts",
+    "src/campaign/trace.ts",
+    "src/cluster/flow.ts",
+    "src/cluster/matrix.ts",
+    "src/cluster/metrics.ts",
+    "src/deepseek/controls.ts",
+    "src/qwen/monitor.ts",
+    "src/v3/job.ts",
+    "src/v3/serve/network.ts"
+  ]
+}

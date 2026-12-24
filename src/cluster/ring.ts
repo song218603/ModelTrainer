@@ -4,8 +4,6 @@ export const stepCount = 14
 export const blockMiB = 32
 export type Transfer = ReturnType<typeof transfer>
 
-// Keep the same example ring order when switching between lab views.
-// DP peers share a local rank. TP peers share a node.
 export function transfer(id: number, parallel: Parallel, step: number) {
   const group =
     parallel === 'DP'

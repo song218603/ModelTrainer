@@ -131,7 +131,6 @@ export class PrefixPool extends Pages {
     this.peak = Math.max(this.peak, this.blocks.size)
     return true
   }
-  // Never hit a page still being produced in the same scheduler iteration.
   override publish() {
     if (!this.config.cache) return
     for (const [id, table] of this.tables) {

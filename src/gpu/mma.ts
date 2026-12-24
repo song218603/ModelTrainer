@@ -1,4 +1,4 @@
-import { grid, type Config } from './kernel.ts'
+import { grid, sliceWidth, type Config } from './kernel.ts'
 
 // PTX ISA, floating-point mma.m16n8k16, figures 82, 84 and 86.
 export function fragments(lane: number) {
@@ -56,7 +56,9 @@ export function execute(c: Config, patch?: Patch) {
       after = before.slice()
     // TMA destination for the entire CTA, A row-major and B column-major.
     const smem = shared[s % c.buffers]
-    for (let i = 0; i < 16; i++) {
+    const width = sliceWidth(c.job.k, s)
+    if (width < 16) smem.fill(0)
+    for (let i = 0; i < width; i++) {
       const k = s * 16 + i
       for (let r = 0; r < h && top + r < m; r++)
         smem[r * 16 + i] = bits16(
