@@ -8,6 +8,17 @@
 
 ![从零搭建](docs/start.png)
 
+## [H100 SXM · GPU 内部](https://song218603.github.io/ModelTrainer/#gpu)
+
+从「入门 · 两次累加」开始，选 SM 0 和 Warp 0，单步跟随数据从 HBM3 经过 L2、TMA 和共享内存，进入 32 条线程的寄存器。执行 Tensor Core 矩阵乘加，点左上角输出格查看 16 项乘积。第一轮的结果约为 1.466，第二轮带着这个累加值继续计算，最终得到约 8.028。修改一对输入，就能观察结果怎样变化。
+
+- 用 3 道练习找出输出元素归属的线程、减少窄批次的无效计算，并比较单缓冲和双缓冲的等待时间与共享内存开销。
+- 也可从 64 卡集群、Qwen3 投影或 DeepSeek-V3 推理专家负载进入。模型入口带入矩阵形状，数值来自可复现的合成数据。
+- [NVIDIA Hopper 架构图](https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/)区分了完整 GH100 和 H100 SXM。本实验按后者的 132 个 SM、每个 SM 4 个第四代 Tensor Core 展示。线程数据布局依据 [PTX ISA](https://docs.nvidia.com/cuda/parallel-thread-execution/index.html) 的 `mma.sync.m16n8k16`。每轮由一个 Warp 协作计算 16 × 8 个输出，沿 K 维累加 16 项，使用 BF16 输入与 FP32 累加。
+- 浏览器逐项计算选中子块。整卡按轮次分派线程块，假设每个 SM 同时执行一个线程块、读取冷数据并均分带宽。时间线按峰值和示例开销估算，供比较排程使用。实验不执行 CUDA，不预测真实内核的逐周期行为，也不修改集群训练或推理速度。
+
+![H100 内部与 Tensor Core 矩阵乘加](docs/h100.png)
+
 ## [训练基地 · 从 DeepSeek-V3 预训练到推理部署](https://song218603.github.io/ModelTrainer/#v3)
 
 从「从零搭建」「训练基地」或「DeepSeek-V3」进入同一个作业。可以沿用首关的 H100 节点，导入基地当前的集群与 TP、PP 设置，或从空机房开始。训练开始后部署锁定，检查点、曲线与专家路径共用本地作业状态。最近六次结算保存在基地的「实验记录」里。
@@ -303,6 +314,7 @@
 | `src/builder/` | 八卡入门、样本分配和一次梯度更新 |
 | `src/campaign/` | 关卡、参数面板、试跑记录、报告和故障演练 |
 | `src/cluster/` | 设备指标、矩阵、Ring 通信和回放控制 |
+| `src/gpu/` | H100 SXM 线程块调度、BF16 矩阵乘加、线程寄存器与搬运排程 |
 | `src/qwen/` | Qwen3 切分、算子、后训练与监控 |
 | `src/deepseek/` | 专家路由、部署、通信、DualPipe 和挑战判定 |
 | `src/v3/` | V3 作业配置、分层资源估算、带耗时的排程、代理训练、检查点和作业界面 |

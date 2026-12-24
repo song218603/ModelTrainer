@@ -4,6 +4,7 @@ import './builder/style.css'
 import './qwen/style.css'
 import './deepseek/style.css'
 import './v3/style.css'
+import { startGPU } from './gpu/controller.ts'
 import { startV3 } from './v3/controller.ts'
 import { startDeepSeek } from './deepseek/controller.ts'
 import { startQwen } from './qwen/controller.ts'
@@ -40,7 +41,12 @@ const v3 = startV3({
   placement: deep.placement,
   exit: () => mode('labTab'),
 })
+const gpu = startGPU(() => {
+  mode(previous)
+  window.scrollTo(0, previousY)
+})
 const pages = {
+  gpuTab: { root: 'gpu', hash: '#gpu', guide: gpu.guide },
   labV3: { root: 'v3', hash: '#v3', guide: v3.guide },
   buildTab: { root: 'builder', hash: '#start', guide: openBook },
   labTab: { root: 'lab', hash: '#lab', guide: lab.guide },
@@ -52,9 +58,16 @@ type Tab = Page | ClusterTab
 const pageIds = Object.keys(pages) as Page[]
 const tabs: Tab[] = [...pageIds, 'sceneTab', 'metricsTab', 'listTab']
 const isPage = (id: Tab): id is Page => id in pages
+let previous: Tab = 'buildTab',
+  previousY = 0
 let view: Tab = pageIds.find((id) => pages[id].hash === location.hash) ?? 'buildTab'
 
 function mode(next: Tab) {
+  if (next === 'gpuTab' && view !== 'gpuTab') {
+    previous = view
+    previousY = window.scrollY
+  }
+  if (view === 'gpuTab') gpu.pause()
   if (view === 'labV3') v3.pause()
   if (view === 'deepTab') deep.pause()
   if (view === 'studioTab') studio.pause()
@@ -65,6 +78,10 @@ function mode(next: Tab) {
   if (isPage(view)) {
     cluster.show()
     history.replaceState(null, '', pages[view].hash)
+    if (view === 'gpuTab') {
+      gpu.open()
+      window.scrollTo(0, 0)
+    }
     if (view === 'buildTab') showRoute()
     if (view === 'labV3') {
       $('labTab').setAttribute('aria-pressed', 'true')
@@ -91,6 +108,17 @@ function showRoute() {
 }
 
 for (const tab of tabs) $(tab).onclick = () => mode(tab)
+$('hgLaunch').onclick = () => {
+  gpu.load(0, { name: '集群 GPU ' + cluster.selected() + ' · 示例矩阵', m: 128, n: 512, k: 32 })
+  mode('gpuTab')
+}
+document.addEventListener('click', (e) => {
+  const el = (e.target as Element).closest<HTMLElement>('#studio [data-kernel], #v3 [data-kernel]')
+  if (!el) return
+  const { kernel, m, n, k } = el.dataset
+  gpu.load(0, { name: kernel!, m: Number(m), n: Number(n), k: Number(k) })
+  mode('gpuTab')
+})
 $('deepV3').onclick = $('buildV3').onclick = () => mode('labV3')
 $('help').onclick = () => (isPage(view) ? pages[view].guide() : cluster.guide())
 renderIcons()

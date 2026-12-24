@@ -235,5 +235,5 @@ export function startCluster(openRing: () => void) {
   }
   requestAnimationFrame(tick)
 
-  return { show, guide: () => dialog.showModal() }
+  return { show, selected: () => selected, guide: () => dialog.showModal() }
 }

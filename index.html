@@ -15,6 +15,7 @@
           ><button id="labTab"><i data-lucide="radio-tower"></i>训练基地</button>
           <button id="studioTab"><i data-lucide="cpu"></i>模型实验室</button>
           <button id="deepTab"><i data-lucide="workflow"></i>DeepSeek-V3</button>
+          <button id="gpuTab"><i data-lucide="memory-stick"></i>GPU 内部</button>
           <button id="sceneTab"><i data-lucide="workflow"></i>通信实验</button>
           <button id="metricsTab"><i data-lucide="activity"></i>设备状态</button>
           <button id="listTab"><i data-lucide="list"></i>设备列表</button>
@@ -23,6 +24,7 @@
       </div>
     </header>
 
+    <main class="wrap" id="gpu" hidden></main>
     <main class="wrap" id="v3" hidden></main>
     <main class="wrap" id="deep" hidden></main>
     <main class="wrap" id="studio" hidden></main>
@@ -282,6 +284,7 @@
               </button>
             </div>
           </div>
+          <button id="hgLaunch">进入这张 H100 · 追踪 Tensor Core →</button>
           <section id="communication">
             <div class="row stage">
               <h2>Ring All-Reduce</h2>

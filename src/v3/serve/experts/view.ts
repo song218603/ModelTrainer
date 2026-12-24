@@ -128,6 +128,7 @@ function detail(c: Cluster, p: Pool, u: Session, f: Frame, x: Focus, previous?: 
  <div class="exBars">${top.map((k) => `<button data-v="sv-eexpert:${k}" class="${e === k ? 'current' : ''}"><b>E${k}</b><span><i style="width:${(100 * f.hits[k]) / f.hits[top[0]]}%"></i></span><b>${num(f.hits[k])}</b><small>${f.map.hosts[k].length} 份</small></button>`).join('')}</div>
  <h3>E${e} 接收 ${num(f.hits[e])} 个 token，分给 ${hosts.length} 张卡</h3>
  <div class="exChips">${hosts.map((g, i) => button('sv-ehost:' + g, (i ? '副' : '主') + ' G' + g + ' · ' + num(f.cards[g].get(e) ?? 0), x.gpu === g)).join('')}</div>
+ ${f.cards[x.gpu].get(e) ? `<button class="hgJump" data-kernel="V3 · L${a.layer} · G${x.gpu} · E${e} 升维" data-m="${f.cards[x.gpu].get(e)}" data-k="7168" data-n="2048">把本窗 ${num(f.cards[x.gpu].get(e)!)} 个 token 合批，在 H100 上追踪升维 →</button>` : ''}
  <small>主卡与副本使用同一组权重，每次调用只执行一次。共享专家单独计数。</small>
  ${
    !u.lesson && a.copies

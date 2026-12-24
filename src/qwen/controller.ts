@@ -129,6 +129,19 @@ export function startQwen() {
       const rows = operations(c, r, layer)
 
       body.innerHTML = operationsView(rows, op, map)
+      const dims: Record<number, [string, number, number]> = {
+        2: ['Q', 4096, 4096 / tp],
+        5: ['O', 4096 / tp, 4096],
+        7: ['Gate', 4096, 12288 / tp],
+        8: ['Down', 12288 / tp, 4096],
+      }
+      if (dims[op]) {
+        const [label, k, n] = dims[op]
+        body.insertAdjacentHTML(
+          'afterbegin',
+          `<button class="hgJump" data-kernel="Qwen3 · GPU ${rank} · L${layer} · ${label} 投影" data-m="${c.seq}" data-k="${k}" data-n="${n}">在 H100 上追踪这次 ${label} 投影 →</button>`,
+        )
+      }
       body.querySelectorAll<HTMLButtonElement>('[data-op]').forEach(
         (b) =>
           (b.onclick = () => {
