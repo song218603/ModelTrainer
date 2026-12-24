@@ -4,6 +4,7 @@ import { execute, fragments, type Patch } from './mma.ts'
 import { display, guide, passed, type State } from './view.ts'
 import { startFlash } from './flash/workspace.ts'
 import { flashGuide } from './flash/view.ts'
+import { backwardGuide } from './flash/reverse/view.ts'
 import './style.css'
 
 const key = 'mt-h100-1'
@@ -91,15 +92,16 @@ export function startGPU(back: () => void) {
   function help() {
     pause()
     if (!attention.hidden) flash.draw()
-    dialog.innerHTML = attention.hidden ? guide : flashGuide
+    dialog.innerHTML = attention.hidden ? guide : flash.isReverse() ? backwardGuide : flashGuide
     dialog.showModal()
   }
   function open(showFlash = false) {
     pause()
     body.hidden = showFlash
     attention.hidden = !showFlash
-    history.replaceState(null, '', showFlash ? '#flash' : '#gpu')
-    if (showFlash) flash.draw()
+    const reverse = showFlash && window.location.hash === '#flash-backward'
+    history.replaceState(null, '', showFlash ? (reverse ? '#flash-backward' : '#flash') : '#gpu')
+    if (showFlash) flash.open(reverse)
     else draw()
     window.scrollTo(0, 0)
   }

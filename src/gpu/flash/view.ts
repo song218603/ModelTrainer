@@ -1,6 +1,8 @@
 import { num, percent } from '../../shared/format.ts'
 import { bf16, owner } from '../mma.ts'
-import { anchor, cost, cursor, dot, finish, standard, type Shape, type Trace } from './model.ts'
+import { cost, cursor, dot, finish, standard, type Shape, type Trace } from './model.ts'
+
+import { seq, fmt, bytes, range, button, select, shapeFields, transport } from './controls.ts'
 
 export type Focus = {
   c: Shape
@@ -13,24 +15,6 @@ export type Focus = {
   strong: boolean
   scale: number
 }
-const seq = (n: number) => Array.from({ length: n }, (_, i) => i)
-const fmt = (x: number) =>
-  x === -Infinity
-    ? '−∞'
-    : x === 0
-      ? '0'
-      : Math.abs(x) < 0.0001
-        ? x.toExponential(2)
-        : String(+x.toFixed(5))
-const bytes = (n: number) => {
-  const i = n >= 1073741824 ? 3 : n >= 1048576 ? 2 : n >= 1024 ? 1 : 0
-  return num(+(n / 1024 ** i).toFixed(3)) + ' ' + ['B', 'KiB', 'MiB', 'GiB'][i]
-}
-const range = (start: number, len: number, n: number) => start + '–' + (Math.min(n, start + len) - 1)
-const button = (action: string, text: string, on = false, disabled = false) =>
-  `<button data-fa="${action}" class="${on ? 'on' : ''}" ${disabled ? 'disabled' : ''}>${text}</button>`
-const select = (key: string, label: string, value: number, opts: number[], titles?: string[]) =>
-  `<label>${label}<select data-fopt="${key}">${opts.map((n, i) => `<option value="${n}" ${n === value ? 'selected' : ''}>${titles?.[i] ?? n}</option>`).join('')}</select></label>`
 const steps = ['Q 驻留', '载入 K / V', 'Q × Kᵀ', '更新最大值', '指数求和', '累加 V', '写回 O']
 
 function player(u: Focus, t: Trace) {
@@ -38,7 +22,6 @@ function player(u: Focus, t: Trace) {
     { tile, phase } = cursor(t, step),
     frame = t.frames[tile],
     r = query - t.top
-  const a = anchor(c.n)
   const size = (rows: number, start: number) => bytes(2 * c.d * Math.min(rows, c.n - start))
   const text = [
     `从 HBM 读取 Q[${range(t.top, c.br, c.n)}]，共 ${size(c.br, t.top)}。这块 Q 在接下来的 ${t.frames.length} 轮中一直驻留，最大值从 −∞ 开始，分母和分子从 0 开始。`,
@@ -54,15 +37,8 @@ function player(u: Focus, t: Trace) {
     `分子除以 ℓ 得到 O，一次写回 ${size(c.br, t.top)}，并保存 ${bytes(Math.min(c.br, c.n - t.top) * 4)} 的行统计 LSE。回放选中的 Q 块已完成。`,
   ]
   return `<section class="hgBox faDeck">
- <div class="faFields">${select('n', '序列 N', c.n, [16, 32, 45, 48, 64, 96, 128, 256])}${select('d', '头维 d', c.d, [16, 32, 64, 128])}${select('br', 'Q 行 Br', c.br, [16, 32, 64])}${select('bc', 'KV 行 Bc', c.bc, [16, 32, 64])}
- ${select('causal', '可见范围', +c.causal, [1, 0], ['因果遮罩', '双向注意力'])}
- ${select('strong', '合成输入', +u.strong, [1, 0], [`K${a.key} 匹配 Q${a.query}`, '原始随机值'])}
- ${button('sample', '观察最大值跳变 ↗')}</div>
- <div class="faPlayer">
- ${button('first', '从头')}${button('prev', '上一步', false, !step)}${button('play', u.playing ? 'Ⅱ 暂停' : '▶ 播放', true)}${button('next', '下一步', false, step === finish(t))}${button('last', '结果')}
- <input type="range" data-fa-time min="0" max="${finish(t)}" value="${step}" aria-label="回放步骤"><small>${step + 1} / ${finish(t) + 1}</small></div>
- <div class="faSteps">${steps.map((x, i) => button('phase:' + i, `<small>0${i + 1}</small> ${x}`, phase === i)).join('')}</div>
- <div class="faCaption"><b>${phase ? 'KV 块 ' + (tile + 1) + ' / ' + t.frames.length : '初始化'}</b><span>${text[phase]}</span></div></section>`
+ <div class="faFields">${shapeFields(c, u.strong)}${button('sample', '观察最大值跳变 ↗')}</div>
+ ${transport(steps, phase, step, finish(t), u.playing)}<div class="faCaption"><b>${phase ? 'KV 块 ' + (tile + 1) + ' / ' + t.frames.length : '初始化'}</b><span>${text[phase]}</span></div></section>`
 }
 function board(u: Focus, t: Trace) {
   const { query, c, step } = u,
@@ -211,7 +187,7 @@ function compare(u: Focus, t: Trace, ref: ReturnType<typeof standard>) {
 }
 export function flashView(u: Focus, t: Trace, ref: ReturnType<typeof standard>) {
   return (
-    `<div class="hgTitle"><div><small>HOPPER　/　ATTENTION　/　FORWARD</small><h1>FlashAttention-2　·　分块注意力</h1></div><div class="hgRow">${button('guide', '读图指南')}${button('back', '← GPU 内部')}</div></div>` +
+    `<div class="hgTitle"><div><small>HOPPER　/　ATTENTION　/　FORWARD</small><h1>FlashAttention-2　·　分块注意力</h1></div><div class="hgRow">${button('backward', '反向传播 →', true)}${button('guide', '读图指南')}${button('back', '← GPU 内部')}</div></div>` +
     player(u, t) +
     board(u, t) +
     online(u, t) +
@@ -223,5 +199,5 @@ export const flashGuide = `<div class="hgBetween"><h2>FlashAttention · 读图�
  <p>一个 token 提出查询 Q，与每个键 K 做点积，相关性越强，相应的值 V 对输出影响越大。编号从 0 开始。点「从头」再播放，沿着发光的矩阵跟随一块 Q。上方的 Br 和 Bc 分别决定一次带入多少行 Q 和 KV。</p>
  <p>点「观察最大值跳变」，再按下一步。第二块包含特别匹配的 Key 21。为避免指数溢出，先减去见过的最大分数 m。最大值变大后，旧分子和分母都要乘 exp(m旧 − m新)，才能与新贡献相加。关闭强匹配，对比两次缩放。</p>
  <p>在第 42 行选最后一个 KV 块，点 Key 47。因果遮罩禁止读取未来信息，分数变成 −∞。换成双向注意力再比较。整块都在未来时直接跳过，尾块空位补零且不参与 Softmax。</p>
- <p>数值来自可重复的合成输入，追踪选定的一个 Q 块。QKᵀ 使用与 GPU 实验相同的 Warp 模拟，FP32 顺序累加。指数权重和加权 V 也使用 FP32 教学计算，实际内核的指令、精度和归约顺序可能不同。回放快照与普通路径占用的浏览器内存不计入 GPU 估算。只模拟单头前向，不包含反向传播或真实硬件计时。</p>
+ <p>数值来自可重复的合成输入，追踪选定的一个 Q 块。QKᵀ 使用与 GPU 实验相同的 Warp 模拟，FP32 顺序累加。指数权重和加权 V 也使用 FP32 教学计算，实际内核的指令、精度和归约顺序可能不同。回放快照与普通路径占用的浏览器内存不计入 GPU 估算。点「反向传播」可以从这个前向结果继续计算梯度。</p>
  <p><a href="https://arxiv.org/pdf/2307.08691" target="_blank" rel="noopener">FlashAttention-2 · 算法 1 ↗</a>　<a href="https://arxiv.org/pdf/2205.14135" target="_blank" rel="noopener">普通注意力 · 算法 0 ↗</a>　<a href="https://arxiv.org/pdf/1805.02867" target="_blank" rel="noopener">Online Softmax ↗</a></p>`

@@ -1,5 +1,6 @@
 import { anchor, cursor, finish, inputs, preset, standard, trace, type Trace } from './model.ts'
 import { flashView, type Focus } from './view.ts'
+import { startReverse } from './reverse/workspace.ts'
 import './style.css'
 
 function paint(root: HTMLElement, u: Focus, t: Trace) {
@@ -62,7 +63,39 @@ export function startFlash(root: HTMLElement, back: () => void, guide: () => voi
     t = trace(u.c, Math.floor(u.query / u.c.br) * u.c.br, x),
     ref = standard(u.c, x, u.query),
     timer = 0
+  let reverse = false
+  const gradient = startReverse(
+    root,
+    (state) => {
+      reverse = false
+      const { point, c } = state
+      Object.assign(u, {
+        c,
+        query: point.i,
+        key: point.j % c.bc,
+        channel: point.h,
+        strong: state.strong,
+        scale: state.scale,
+      })
+      refresh(Math.floor(point.j / c.bc), 2)
+      history.replaceState(null, '', '#flash')
+      draw()
+      window.scrollTo(0, 0)
+    },
+    guide,
+  )
+  function open(direct: boolean) {
+    reverse = direct
+    if (reverse) {
+      t.frames.length = 0
+      gradient.sample()
+    } else {
+      if (!t.frames.length) refresh(0, 0)
+      draw()
+    }
+  }
   function draw() {
+    if (reverse) return gradient.draw()
     const active = document.activeElement as HTMLElement | null
     const selector = active?.dataset.fopt
       ? '[data-fopt="' + active.dataset.fopt + '"]'
@@ -81,6 +114,7 @@ export function startFlash(root: HTMLElement, back: () => void, guide: () => voi
     if (selector) root.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
   }
   function pause() {
+    gradient.pause()
     window.clearTimeout(timer)
     u.playing = false
   }
@@ -108,6 +142,7 @@ export function startFlash(root: HTMLElement, back: () => void, guide: () => voi
   }
   root.addEventListener('change', (e) => {
     const el = e.target as HTMLSelectElement
+    if (reverse) return gradient.change(el)
     const k = el.dataset.fopt,
       n = Number(el.value)
     pause()
@@ -131,12 +166,13 @@ export function startFlash(root: HTMLElement, back: () => void, guide: () => voi
     draw()
   })
   root.addEventListener('pointerdown', (e) => {
-    if (u.playing && (e.target as HTMLElement).matches('[data-fa-time],select')) {
+    if ((reverse || u.playing) && (e.target as HTMLElement).matches('[data-fa-time],select')) {
       pause()
       root.querySelector('[data-fa="play"]')!.textContent = '▶ 播放'
     }
   })
   root.addEventListener('click', (e) => {
+    if (reverse) return gradient.click(e)
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-fa],[data-fmap]')
     if (!el) return
     const [k, v] = (el.dataset.fa ?? 'map').split(':'),
@@ -146,6 +182,16 @@ export function startFlash(root: HTMLElement, back: () => void, guide: () => voi
       { c } = u
     pause()
     switch (k) {
+      case 'backward': {
+        const point = { i: u.query, j: Math.min(c.n - 1, t.frames[tile].left + u.key), h: u.channel }
+        reverse = true
+        history.replaceState(null, '', '#flash-backward')
+        const { top, out, lse } = t
+        t.frames.length = 0
+        gradient.enter(c, x, u.strong, point, { top, out, lse }, u.scale)
+        window.scrollTo(0, 0)
+        return
+      }
       case 'back':
         return back()
       case 'guide':
@@ -212,5 +258,5 @@ export function startFlash(root: HTMLElement, back: () => void, guide: () => voi
     }
     draw()
   })
-  return { draw, pause }
+  return { draw, pause, open, isReverse: () => reverse }
 }

@@ -50,15 +50,15 @@ export function inputs(c: Shape, strong: boolean) {
   if (strong) k.set(q.subarray(a.query * c.d, (a.query + 1) * c.d), a.key * c.d)
   return { q, k, v }
 }
-type Input = ReturnType<typeof inputs>
-function load(x: Uint16Array, start: number, rows: number, d: number) {
+export type Input = ReturnType<typeof inputs>
+export function load(x: Uint16Array, start: number, rows: number, d: number) {
   const shared = new Uint16Array(rows * d)
   shared.set(x.subarray(start * d, (start + rows) * d))
   return Float32Array.from(shared, unpack)
 }
 
 // Split the score tile into m16n8k16 operations. Every warp owns 128 accumulators.
-function scores(c: Shape, q: Float32Array, k: Float32Array, top: number, left: number) {
+export function scores(c: Shape, q: Float32Array, k: Float32Array, top: number, left: number) {
   const { br, bc, d, n, causal } = c
   const s = new Float32Array(br * bc).fill(-Infinity)
   const a = new Float32Array(256),
@@ -125,7 +125,7 @@ function update(c: Shape, s: Float32Array, v: Float32Array, prev: ReturnType<typ
   }
   return { prev, next, weights, block, alpha, mass, pv }
 }
-export function trace(c: Shape, top: number, x: Input) {
+export function trace(c: Shape, top: number, x: Input, record = true) {
   const { d, br, bc, n } = c
   const q = load(x.q, top, br, d)
   const frames = []
@@ -135,7 +135,7 @@ export function trace(c: Shape, top: number, x: Input) {
       v = load(x.v, left, bc, d)
     const s = scores(c, q, k, top, left)
     const u = update(c, s, v, prev)
-    frames.push({ left, k, v, s, ...u })
+    if (record) frames.push({ left, k, v, s, ...u })
     prev = u.next
   }
   const rows = Math.min(br, n - top)

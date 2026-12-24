@@ -18,6 +18,16 @@
 
 ![FlashAttention 分块、Online Softmax 与 HBM 读写对照](docs/flash.png)
 
+### [FlashAttention-2 · 反向传播](https://song218603.github.io/ModelTrainer/#flash-backward)
+
+在前向回放点「反向传播」，沿用选中的 Query、Key 和输出通道。也可以直接打开反向实验，点「追踪 Q42 × K21」。这一格的分数为 4.63128，前向留下的整行 LSE 为 5.02803，重建概率约为 exp(4.63128 − 5.02803) = 0.6725。对照本块和整行的概率和，看看为什么不能在每块内单独做 Softmax。
+
+按「从头」和「播放」依次扫描每一列。固定 Q 行横向看 dQ，固定 KV 列纵向看 dK 和 dV。点「仅从」让损失只取决于一个输出元素，观察哪些梯度变成零。切换 BF16 写回和 FP32 对照，比较三个梯度与数值差分的误差。
+
+回放参考 [FlashAttention-2 算法 2](https://arxiv.org/pdf/2307.08691#page=7)。开销面板把两条路径放在相同分块和遮罩下比较，分别统计额外的矩阵乘法、指数运算次数与前向留存空间。大序列只估算开销。
+
+![LSE 重建与 dQ、dK、dV 分块梯度回放](docs/flash-backward.png)
+
 ## [H100 SXM · GPU 内部](https://song218603.github.io/ModelTrainer/#gpu)
 
 从「入门 · 两次累加」开始，选 SM 0 和 Warp 0，单步跟随数据从 HBM3 经过 L2、TMA 和共享内存，进入 32 条线程的寄存器。执行 Tensor Core 矩阵乘加，点左上角输出格查看 16 项乘积。第一轮的结果约为 1.466，第二轮带着这个累加值继续计算，最终得到约 8.028。修改一对输入，就能观察结果怎样变化。

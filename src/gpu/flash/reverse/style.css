@@ -1,0 +1,264 @@
+.fbTwin,
+.fbColumns,
+.fbMaps {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 14px;
+}
+.fbColumns,
+.fbMaps {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 14px;
+}
+.fbMap,
+.fbList {
+  overflow: auto;
+  max-height: 225px;
+  scrollbar-width: thin;
+}
+.fbMap {
+  margin: 13px 0 9px;
+}
+.fbMap > div {
+  display: grid;
+  gap: 5px;
+  align-items: stretch;
+}
+.fbMap small,
+.fbSkip {
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+#gpu .fbMap button,
+.fbSkip {
+  min-height: 43px;
+  padding: 5px 0;
+  font: 14px var(--faMono);
+}
+#gpu .fbMap button.done {
+  background: #1e3851;
+}
+#gpu .fbMap button.sameQ {
+  background: #173e48;
+  color: #70f8d3;
+  border-color: #388e89;
+}
+#gpu .fbMap button.sameKV {
+  background: #302d53;
+  color: #cfc5ff;
+  border-color: #7365b0;
+}
+#gpu .fbMap button.here,
+#gpu .fbMap button:hover {
+  background: #493b27;
+  color: #ffdb8a;
+  border-color: #f8c266;
+}
+.fbSkip {
+  background: repeating-linear-gradient(135deg, #091626 0 5px, #0e1d2f 6px 8px);
+  color: #748aa0;
+  border-radius: 6px;
+}
+.fbLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #78edd3;
+  font-size: 13px;
+}
+.fbLegend span + span {
+  color: #c3acff;
+}
+.fbTraversal .faFields {
+  margin-top: 12px;
+}
+.fbMemory {
+  margin-top: 11px;
+  color: #ffdb8a;
+  font: 13px var(--faMono);
+}
+.fbEquation {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.fbEquation > div,
+.fbColumns article {
+  background: var(--faDark);
+  padding: 12px;
+  border: 1px solid var(--faLine);
+  border-radius: 8px;
+  min-width: 0;
+}
+.fbEquation strong,
+.fbColumns article > strong {
+  display: block;
+  font: 600 21px var(--faMono);
+  margin-top: 5px;
+}
+.fbEquation > div:last-child {
+  color: var(--teal);
+  background: #0c302e;
+  border-color: #287c6b;
+}
+.fbEquation span {
+  color: var(--gold);
+  font: 14px var(--faMono);
+}
+.fbMaps {
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+.fbMaps .faMatrix canvas {
+  height: 115px;
+  margin-bottom: 0;
+}
+.fbMaps .faMatrix {
+  padding: 8px;
+}
+.fbColumns article > strong {
+  color: var(--teal);
+  font-size: 25px;
+  margin: 12px 0 7px;
+}
+.fbColumns .fbActive {
+  border-color: #50e0ba;
+  background: linear-gradient(130deg, #113437, #0b192a 75%);
+}
+#gpu .fbColumns h3 {
+  font: 600 17px var(--faMono);
+  color: #bfaeff;
+}
+#gpu .fbColumns article:first-child h3 {
+  color: var(--teal);
+}
+.fbDelta {
+  font: 14px var(--faMono);
+  color: #e5edfc;
+  overflow-wrap: anywhere;
+}
+.fbList {
+  margin: 10px 0;
+}
+#gpu .fbList button,
+.fbList > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 4px;
+  text-align: right;
+  width: 100%;
+  padding: 7px 8px;
+  margin-bottom: 3px;
+  font: 13px var(--faMono);
+}
+.fbList > div {
+  position: sticky;
+  top: 0;
+  background: var(--faDark);
+  color: #b0c4de;
+}
+.fbList span:first-child {
+  text-align: left;
+}
+.fbFinal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--faLine);
+  padding-top: 10px;
+}
+#gpu .fbFinal b {
+  color: var(--gold);
+}
+#gpu .fbCost .faResults strong {
+  font-size: clamp(15px, 1.25vw, 20px);
+  overflow-wrap: anywhere;
+}
+.fbWork {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 7px 12px;
+  align-items: center;
+  margin: 16px 0;
+  font: 13px var(--faMono);
+}
+.fbWork > div {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+.fbWork > span {
+  text-align: right;
+}
+.fbWork > div span {
+  text-align: center;
+  background: #264366;
+  color: #c8e6ff;
+  border-radius: 4px;
+  padding: 7px 2px;
+}
+.fbWork > div span:nth-child(5) {
+  background: #614723;
+  color: #ffe2a1;
+}
+@media (max-width: 1100px) {
+  .fbTwin {
+    grid-template-columns: 1fr;
+  }
+  .fbColumns {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 316px), 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .fbEquation {
+    gap: 3px;
+  }
+  .fbEquation > div {
+    padding: 6px 4px;
+  }
+  .fbEquation strong {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .fbEquation span {
+    font-size: 11px;
+    text-align: center;
+    max-width: 27px;
+  }
+  .fbMaps {
+    gap: 4px;
+  }
+  .fbMaps .faMatrix canvas {
+    height: 94px;
+  }
+  .fbWork {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .fbWork span {
+    font-size: 12px;
+  }
+  .fbTraversal .faFields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .fbGrads .faFields {
+    width: 100%;
+  }
+  #gpu .fbGrads .faFields label {
+    flex: auto;
+  }
+  .fbGrads .faFields button {
+    width: 100%;
+  }
+  .fbMap > div {
+    gap: 3px;
+  }
+  .fbCost .faResults {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

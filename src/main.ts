@@ -60,10 +60,10 @@ const tabs: Tab[] = [...pageIds, 'sceneTab', 'metricsTab', 'listTab']
 const isPage = (id: Tab): id is Page => id in pages
 let previous: Tab = 'buildTab',
   previousY = 0
-let view: Tab =
-  location.hash === '#flash'
-    ? 'gpuTab'
-    : (pageIds.find((id) => pages[id].hash === location.hash) ?? 'buildTab')
+const isFlash = () => location.hash === '#flash' || location.hash === '#flash-backward'
+let view: Tab = isFlash()
+  ? 'gpuTab'
+  : (pageIds.find((id) => pages[id].hash === location.hash) ?? 'buildTab')
 
 function mode(next: Tab, flash = false) {
   if (next === 'gpuTab' && view !== 'gpuTab') {
@@ -123,6 +123,6 @@ $('deepV3').onclick = $('buildV3').onclick = () => mode('labV3')
 $('help').onclick = () => (isPage(view) ? pages[view].guide() : cluster.guide())
 renderIcons()
 window.addEventListener('hashchange', () => {
-  if (location.hash === '#flash' || location.hash === '#gpu') mode('gpuTab', location.hash === '#flash')
+  if (isFlash() || location.hash === '#gpu') mode('gpuTab', isFlash())
 })
-mode(view, location.hash === '#flash')
+mode(view, isFlash())
