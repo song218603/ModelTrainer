@@ -2,14 +2,18 @@ import { readSaved, save } from '../shared/storage.ts'
 import { initial, grid, normalize, jobs, location, lastStep, type Job } from './kernel.ts'
 import { execute, fragments, type Patch } from './mma.ts'
 import { display, guide, passed, type State } from './view.ts'
+import { startFlash } from './flash/workspace.ts'
+import { flashGuide } from './flash/view.ts'
 import './style.css'
 
 const key = 'mt-h100-1'
 export function startGPU(back: () => void) {
   const root = document.getElementById('gpu')!
-  root.innerHTML = '<div id="hgView"></div><dialog id="hgGuide">' + guide + '</dialog>'
+  root.innerHTML = '<div id="hgView"></div><div id="faView" hidden></div><dialog id="hgGuide"></dialog>'
   const body = root.querySelector<HTMLElement>('#hgView')!
+  const attention = root.querySelector<HTMLElement>('#faView')!
   const dialog = root.querySelector<HTMLDialogElement>('dialog')!
+  const flash = startFlash(attention, () => open(false), help)
   const record = readSaved(key)
   const u: State = {
     c: initial(),
@@ -31,6 +35,7 @@ export function startGPU(back: () => void) {
     body.innerHTML = display(u, steps[location(u.step, steps.length).slice])
   }
   function pause() {
+    flash.pause()
     window.clearTimeout(timer)
     if (u.playing) {
       u.playing = false
@@ -85,7 +90,18 @@ export function startGPU(back: () => void) {
   }
   function help() {
     pause()
+    if (!attention.hidden) flash.draw()
+    dialog.innerHTML = attention.hidden ? guide : flashGuide
     dialog.showModal()
+  }
+  function open(showFlash = false) {
+    pause()
+    body.hidden = showFlash
+    attention.hidden = !showFlash
+    history.replaceState(null, '', showFlash ? '#flash' : '#gpu')
+    if (showFlash) flash.draw()
+    else draw()
+    window.scrollTo(0, 0)
   }
   root.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement
@@ -122,6 +138,8 @@ export function startGPU(back: () => void) {
     const { slice } = location(u.step, steps.length)
     u.attempt = false
     switch (action) {
+      case 'flash':
+        return open(true)
       case 'close':
         dialog.close()
         return
@@ -198,5 +216,5 @@ export function startGPU(back: () => void) {
     }
     draw()
   })
-  return { pause, guide: help, load, open: draw }
+  return { pause, guide: help, load, open }
 }

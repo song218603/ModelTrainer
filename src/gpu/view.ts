@@ -54,7 +54,7 @@ function settings(u: State) {
   const { c, lesson: l } = u,
     g = grid(c)
   const list = u.custom ? [...jobs, u.custom] : jobs
-  return `<div class="hgTitle"><div><small>HOPPER　/　SM 90</small><h1>H100 SXM　·　GPU 内部</h1></div>${row(btn('guide', '读图指南'), btn('return', '← 返回来源'))}</div>
+  return `<div class="hgTitle"><div><small>HOPPER　/　SM 90</small><h1>H100 SXM　·　GPU 内部</h1></div>${row(btn('flash', 'FlashAttention 分块计算 →', true), btn('guide', '读图指南'), btn('return', '← 返回来源'))}</div>
  <section class="hgBox hgSetup">
  ${row(...levels.map((name, i) => btn('level:' + i, (u.wins[i - 1] ? '✓ ' : '') + name, l === i)))}
  ${l ? `<p>${asks[l]} ${btn('check', '验收')}${u.attempt ? (passed(u) ? '<b> ✓ 通过</b>' : '<em>　再观察下方数据</em>') : ''}</p>` : ''}

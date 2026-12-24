@@ -60,9 +60,12 @@ const tabs: Tab[] = [...pageIds, 'sceneTab', 'metricsTab', 'listTab']
 const isPage = (id: Tab): id is Page => id in pages
 let previous: Tab = 'buildTab',
   previousY = 0
-let view: Tab = pageIds.find((id) => pages[id].hash === location.hash) ?? 'buildTab'
+let view: Tab =
+  location.hash === '#flash'
+    ? 'gpuTab'
+    : (pageIds.find((id) => pages[id].hash === location.hash) ?? 'buildTab')
 
-function mode(next: Tab) {
+function mode(next: Tab, flash = false) {
   if (next === 'gpuTab' && view !== 'gpuTab') {
     previous = view
     previousY = window.scrollY
@@ -77,11 +80,8 @@ function mode(next: Tab) {
   $('legacy').hidden = isPage(view)
   if (isPage(view)) {
     cluster.show()
-    history.replaceState(null, '', pages[view].hash)
-    if (view === 'gpuTab') {
-      gpu.open()
-      window.scrollTo(0, 0)
-    }
+    if (view === 'gpuTab') gpu.open(flash)
+    else history.replaceState(null, '', pages[view].hash)
     if (view === 'buildTab') showRoute()
     if (view === 'labV3') {
       $('labTab').setAttribute('aria-pressed', 'true')
@@ -122,4 +122,7 @@ document.addEventListener('click', (e) => {
 $('deepV3').onclick = $('buildV3').onclick = () => mode('labV3')
 $('help').onclick = () => (isPage(view) ? pages[view].guide() : cluster.guide())
 renderIcons()
-mode(view)
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#flash' || location.hash === '#gpu') mode('gpuTab', location.hash === '#flash')
+})
+mode(view, location.hash === '#flash')

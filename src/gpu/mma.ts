@@ -16,12 +16,12 @@ export function fragments(lane: number) {
 export const owner = (row: number, col: number) => 4 * (row % 8) + Math.floor(col / 2)
 const mem = new DataView(new ArrayBuffer(4))
 // Round finite FP32 samples to BF16, ties to even.
-function bits16(x: number) {
+export function bits16(x: number) {
   mem.setFloat32(0, x)
   const bits = mem.getUint32(0)
   return (bits + 0x7fff + ((bits >>> 16) & 1)) >>> 16
 }
-function unpack(bits: number) {
+export function unpack(bits: number) {
   mem.setUint32(0, bits << 16)
   return mem.getFloat32(0)
 }
@@ -40,6 +40,13 @@ export type Slice = {
   regs: Uint32Array
 }
 const layout = Array.from({ length: 32 }, (_, lane) => fragments(lane))
+export function warpMma(a: Float32Array, b: Float32Array, after: Float32Array) {
+  for (const f of layout)
+    for (const [r, j] of f.d) {
+      const out = r * 8 + j
+      for (let i = 0; i < 16; i++) after[out] += a[r * 16 + i] * b[i * 8 + j]
+    }
+}
 // Store a checkpoint after each warp instruction. The next K slice consumes
 // the previous accumulator, with zero-fill on edges of a partial thread block.
 export function execute(c: Config, patch?: Patch) {
@@ -86,11 +93,7 @@ export function execute(c: Config, patch?: Patch) {
         }
       }
     }
-    for (const f of layout)
-      for (const [r, j] of f.d) {
-        const out = r * 8 + j
-        for (let i = 0; i < 16; i++) after[out] += a[r * 16 + i] * b[i * 8 + j]
-      }
+    warpMma(a, b, after)
     steps.push({ a, b, before, after, regs })
     before = after
   }

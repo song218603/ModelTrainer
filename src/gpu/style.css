@@ -10,7 +10,8 @@ header .top nav button,
   flex: none;
   white-space: nowrap;
 }
-#hgView {
+#hgView,
+#faView {
   --teal: #61ebc6;
   --gold: #ffd185;
   --muted: #aac3da;

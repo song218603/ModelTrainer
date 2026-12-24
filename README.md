@@ -8,6 +8,16 @@
 
 ![从零搭建](docs/start.png)
 
+## [FlashAttention-2 · 分块注意力](https://song218603.github.io/ModelTrainer/#flash)
+
+先点「从头」和「播放」，跟随一块 Q 依次读入 K、V。点分数热图中的一格，向下查看 Tensor Core 每次累加的 16 对输入。切换到因果遮罩下的第 42 行，观察 Key 47 的分数如何变成 −∞。
+
+点「观察最大值跳变」，再按两次「下一步」。当 Key 21 带来更高分时，旧分母和旧分子都要乘约 0.0311。切换到「原始随机值」，看看缩放系数和最终输出怎样变化。
+
+页面底部用同一组输入对照普通 Attention。切换 4K 或 128K 只改变开销估算，数值回放仍按顶部的序列长度计算。单头前向参考 [FlashAttention-2 算法 1](https://arxiv.org/pdf/2307.08691)，稠密基线参考 [FlashAttention 算法 0](https://arxiv.org/pdf/2205.14135)。估算采用显式存放 FP32 分数和概率的基线，包含重复加载，不代表硬件实测。
+
+![FlashAttention 分块、Online Softmax 与 HBM 读写对照](docs/flash.png)
+
 ## [H100 SXM · GPU 内部](https://song218603.github.io/ModelTrainer/#gpu)
 
 从「入门 · 两次累加」开始，选 SM 0 和 Warp 0，单步跟随数据从 HBM3 经过 L2、TMA 和共享内存，进入 32 条线程的寄存器。执行 Tensor Core 矩阵乘加，点左上角输出格查看 16 项乘积。第一轮的结果约为 1.466，第二轮带着这个累加值继续计算，最终得到约 8.028。修改一对输入，就能观察结果怎样变化。
